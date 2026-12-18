@@ -112,6 +112,14 @@ def create(ui):
     tree=browser.tree
     msg=label(right,'',13,False,'muted',wraplength=px(350),justify='left')
     msg.pack(side='bottom',fill='x',pady=px(6))
+    undo_button=button(right,'',lambda:ui['undo_change']())
+    def show_undo(caption):
+        if caption:
+            undo_button.configure(text='↶  Отменить: '+(caption if len(caption)<46 else caption[:45]+'…'))
+            undo_button.pack(side='bottom',fill='x',padx=px(20),pady=(px(4),0),after=msg)
+        else:undo_button.pack_forget()
+    page.show_undo=show_undo
+    page.notice=lambda text:msg.configure(text=text)
     name,density,color=tk.StringVar(),tk.StringVar(),tk.StringVar()
     grade,standard=tk.StringVar(),tk.StringVar()
     rows={}
@@ -238,8 +246,64 @@ def create(ui):
         app=f.app()
         doc=app.ActiveDocument
         f.require(doc and doc.DocumentType==4,'Активируйте деталь в КОМПАСе.')
-        assign(doc,r)
-        msg.configure(text='Назначено • '+doc.Name+'\nСохраните деталь в КОМПАСе.')
+        apply_to_document(doc,r)
+
+    def ask_repaint(part):
+        import kompas_drop
+        msg.configure(text='Проверяю цвета детали…')
+        w.update_idletasks()
+        return kompas_drop.may_be_painted(part) and messagebox.askyesno('Назначить материал',
+            'У тел и граней этой детали могут быть свои цвета, они закрывают цвет материала.\n\n'
+            'Перекрасить их тоже? Прежние цвета будут потеряны. На сложной модели это займёт время.',parent=w)
+
+    def unpainted(failed):
+        return f'\nНе перекрашено тел и граней: {failed}' if failed else ''
+
+    def apply_to_document(doc,r):
+        import kompas_drop
+        try:
+            repaint=ask_repaint(f.doc3(doc).TopPart)
+            msg.configure(text='КОМПАС-3D выполняет команду…')
+            w.update_idletasks()
+            failed,undo=kompas_drop.assign_to_document(doc,r,assign,repaint)
+        except Exception:
+            msg.configure(text='Материал не назначен')
+            raise
+        ui['remember_change'](f'{r["name"]} → {doc.Name}',undo)
+        msg.configure(text='Назначено • '+doc.Name+'\nСохраните деталь в КОМПАСе.'+unpainted(failed))
+    @guard
+    def drop_on_part(key,x,y):
+        import kompas_drop
+        r=rows.get(key)
+        if not r:return
+        part_doc=kompas_drop.part_document_at((x,y))
+        target=None if part_doc else kompas_drop.material_target((x,y))
+        if part_doc is None and target is None:return
+        if not r.get('density'):raise ValueError('Заполните плотность и сохраните материал.')
+        if FILE.read_bytes()!=raw:raise ValueError('База материалов изменилась. Обновите список.')
+        if part_doc:
+            f.require(not part_doc.PathName or not kompas_drop.in_library(part_doc.PathName),
+                      'Это файл библиотеки крепежа. Выберите материал в карточке крепежа перед вставкой.')
+            apply_to_document(part_doc,r)
+            return
+        execution='\nИсполнение: '+(target.marking or str(target.embodiment)) if target.embodiments>1 else ''
+        if not messagebox.askyesno('Назначить материал',
+                f'Назначить «{r["name"]}» детали «{target.name}»?\n\n'
+                f'Сейчас: {target.material or "не задан"}\nФайл: {target.path.name}{execution}\n\n'
+                'Файл детали будет изменён и сохранён. Материал изменится во всех сборках с этой деталью.',
+                parent=w):return
+        repaint=ask_repaint(target.component)
+        msg.configure(text='КОМПАС-3D выполняет команду…')
+        w.update_idletasks()
+        try:
+            refreshed,failed,undo=kompas_drop.assign_material(target,r,assign,repaint)
+        except Exception:
+            msg.configure(text='Материал не назначен')
+            raise
+        ui['remember_change'](f'{r["name"]} → {target.name}',undo)
+        msg.configure(text=f'Назначено • {target.name}\n'+
+                      ('Файл детали сохранён.' if refreshed else 'Файл детали сохранён. Перестройте сборку в КОМПАСе.')+
+                      unpainted(failed))
     def persist(items,selected=None):
         if items!=list(rows.values()):
             old_choices=ui['materials'].shared_choices()
@@ -382,6 +446,8 @@ def create(ui):
     tree.pack(fill='both',expand=True,padx=(px(8),0))
     tree.bind('<Button-3>',menu)
     browser.move=move_to
+    from catalog_drag import CatalogDrag
+    browser.external=CatalogDrag(tree,appearance,lambda key:rows[key]['name'],drop_on_part,px(8))
     title=label(right,'',21,True)
     title.pack(anchor='w',padx=px(20),pady=px(10))
     def field(parent,caption,var):

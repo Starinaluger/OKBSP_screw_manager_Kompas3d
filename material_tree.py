@@ -15,6 +15,7 @@ class MaterialTree:
         self.rows = {}
         self.expanded = set()
         self.drag_origin = None
+        self.external = None
         self.job = None
         self.path = local_settings.PROFILE / ('Материалы-избранное-' + ui['library_id'] + '.json')
         self.favorites = set(local_settings.read(self.path, []))
@@ -125,6 +126,8 @@ class MaterialTree:
             self.set_open(key,key not in self.opened)
             return 'break'
         if t.selection()==(key,):self.show(key)
+        if self.external is not None and 'density' in self.rows[key]:
+            self.external.start(key,event)
         if not self.only and not self.query.get().strip():
             self.drag_origin=(key,event.x,event.y)
             self.dragging=False
@@ -192,6 +195,7 @@ class MaterialTree:
     def cancel_drag(self,event=None):
         self.drag_origin=None
         self.dragging=False
+        if self.external is not None:self.external.stop()
         self.clear_marker()
         self.tree.configure(cursor='')
 
@@ -203,13 +207,18 @@ class MaterialTree:
         if self.dragging:
             destination=self.destination(source,event.x,event.y)
             self.draw_marker(destination)
-            self.tree.configure(cursor='fleur' if destination else 'no')
+            leaving=(self.external is not None and self.external.origin is not None
+                     and self.external.outside((event.x_root,event.y_root)))
+            self.tree.configure(cursor='fleur' if destination or leaving else 'no')
             return 'break'
 
     def drop(self,event):
         origin=self.drag_origin
         dragging=self.dragging if origin else False
+        # Сброс за пределами дерева: материал назначается детали в КОМПАСе.
+        handled=self.external is not None and self.external.release((event.x_root,event.y_root))
         self.cancel_drag()
+        if handled:return 'break'
         if not dragging:return
         source=origin[0]
         dest=self.destination(source,event.x,event.y)

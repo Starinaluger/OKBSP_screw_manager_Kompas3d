@@ -16,7 +16,9 @@ GLYPHS={
  'reset':[(9,5,3,11,9,17),(3,11,14,11,17,12,20,15,21,19)],
  'edit':[(4,16,16,4,20,8,8,20,4,20,4,16),(13,7,17,11)],
  'search':[(15,15,21,21)],
- 'check':[(4,12,10,18,21,6)]
+ 'check':[(4,12,10,18,21,6)],
+ 'lamp':[(9,18,15,18),(10,21,14,21)],
+ 'lamp_on':[(9,18,15,18),(10,21,14,21)]
 }
 S=4
 def glyph(name,ink,size):
@@ -29,6 +31,14 @@ def glyph(name,ink,size):
         d.line([round(x*k) for x in line],fill=ink,width=width,joint='curve')
     if name=='search':d.ellipse([3*k,3*k,17*k,17*k],outline=ink,width=width)
     if name=='refresh':d.arc([3*k,3*k,21*k,21*k],185,503,fill=ink,width=width)
+    if name in ('lamp','lamp_on'):
+        fill=ink if name=='lamp_on' else None
+        d.polygon([(8.2*k,13*k),(15.8*k,13*k),(14.5*k,16.5*k),(9.5*k,16.5*k)],fill=fill)
+        d.ellipse([5.5*k,2*k,18.5*k,15*k],outline=ink,fill=fill,width=width)
+        if not fill:
+            d.rectangle([9.2*k,12.5*k,14.8*k,16*k],fill=(0,0,0,0))
+            d.line([9*k,13.5*k,9.5*k,16.5*k],fill=ink,width=width)
+            d.line([15*k,13.5*k,14.5*k,16.5*k],fill=ink,width=width)
     return image
 
 def photo(img,master):

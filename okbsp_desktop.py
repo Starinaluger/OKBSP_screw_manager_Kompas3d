@@ -141,31 +141,41 @@ import material_catalog
 from search_focus import focus_search, wire_search, focus_search_after_show
 from tree_scroll import visible_row_y, restore_row_y
 mat_page=None
+section_active='Крепёж'
 def change_section(value):
-    global mat_page
+    global mat_page,section_active
+    if value==section_active:return
     if value=='Материалы':
         if mat_page is None:mat_page=material_catalog.create(globals())
         for widget in (body,navigation,tab_rule,status):widget.pack_forget()
         mat_page.pack(fill='both',expand=True)
         mat_page.load()
+        refresh_undo()
     elif mat_page is not None:
         mat_page.pack_forget()
         navigation.pack(fill='x',padx=inset,pady=(px(7),0))
         tab_rule.pack(fill='x')
         body.pack(fill='both',expand=True)
         status.pack(fill='x',padx=inset,pady=(px(7),px(8)))
-    section_button.configure(text=value+'  ▾')
-def section_menu():
-    m=PopupMenu(section_button,appearance.colors)
-    for value in ('Крепёж','Материалы'):
-        m.add_command(value,lambda v=value:change_section(v))
-    m.tk_popup(section_button.winfo_rootx(),section_button.winfo_rooty()+section_button.winfo_height())
+    section_active=value
+    paint_sections()
+
+def paint_sections():
+    for value,control in section_buttons.items():
+        button_style(control,'selected' if value==section_active else 'quiet')
+
 brand=label(header,'ОКБСП',14,True)
 brand.pack(side='left')
-label(header,'/',14,False,gray).pack(side='left',padx=(px(7),0))
-section_button=button_style(button(header,'Крепёж  ▾',section_menu),'quiet')
-section_button.configure(font=font(14,True),highlightthickness=0,padx=px(7),pady=px(3))
-section_button.pack(side='left')
+section_bar=frame(header,'header')
+section_bar.pack(side='left',padx=(px(14),0))
+section_buttons={}
+for column,value in enumerate(('Крепёж','Материалы')):
+    section_bar.columnconfigure(column,weight=1,uniform='sections')
+    control=button(section_bar,value,lambda v=value:change_section(v))
+    control.configure(font=font(14,True),highlightthickness=0,padx=px(12),pady=px(3))
+    control.grid(row=0,column=column,sticky='ew',padx=(0,px(4)))
+    section_buttons[value]=control
+paint_sections()
 def header_action(symbol,command,margin=5,right=0):
     box=frame(header,'header',width=px(29),height=px(29))
     box.pack(side='right',padx=(px(margin),px(right)),pady=px(7))
@@ -186,7 +196,116 @@ def toggle_pin():
     w.attributes('-topmost',pinned)
     button_style(pin_button,'selected' if pinned else 'quiet')
 
-pin_button=header_action('📌',toggle_pin,margin=10)
+pin_button=header_action('📌',toggle_pin)
+
+# Лампочка: перетаскивание на деталь сборки меняет только прозрачность вставки.
+lamp_solid=False
+def lamp_percent():
+    value=local_settings.read(local_settings.PREFERENCES,{}).get('dragTransparency',70)
+    return value if isinstance(value,int) and 1<=value<=99 else 70
+
+def toggle_lamp():
+    global lamp_solid
+    lamp_solid=not lamp_solid
+    kit.decorate(lamp_button,'lamp_on' if lamp_solid else 'lamp',17)
+    report(lamp_caption()+': перетащите лампочку на деталь в сборке')
+
+def lamp_caption(item=None):
+    return 'Непрозрачная' if lamp_solid else f'Прозрачность {lamp_percent()}%'
+
+def set_lamp_percent(value):
+    try:local_settings.set_option('dragTransparency',value)
+    except OSError as error:return messagebox.showwarning('Прозрачность',str(error),parent=w)
+    if lamp_solid:toggle_lamp()
+    report(lamp_caption()+': перетащите лампочку на деталь в сборке')
+
+def ask_lamp_percent():
+    value=simpledialog.askinteger('Прозрачность','Прозрачность детали, % (1–99)',parent=w,
+                                  initialvalue=lamp_percent(),minvalue=1,maxvalue=99)
+    if value is not None:set_lamp_percent(value)
+
+def lamp_menu(event):
+    current=lamp_percent()
+    steps=(20,30,40,50,60,70,80,90)
+    menu=PopupMenu(lamp_button,colors)
+    for value in steps:
+        menu.add_command(f'{value}%'+('   ✓' if value==current else ''),lambda v=value:set_lamp_percent(v))
+    menu.add_separator()
+    menu.add_command('Другое…' if current in steps else f'Другое…   {current}%   ✓',ask_lamp_percent)
+    menu.tk_popup(lamp_button.winfo_rootx(),lamp_button.winfo_rooty()+lamp_button.winfo_height())
+    return 'break'
+
+def drop_lamp(item,x,y):
+    import kompas_drop
+    percent=0 if lamp_solid else lamp_percent()
+    try:
+        found=kompas_drop.display_target((x,y))
+        if found is None:return
+        document,part=found
+        undo=kompas_drop.set_transparency(document,part,percent)
+        result=f'прозрачность {percent}%' if percent else 'непрозрачная'
+        title=part.Name or 'Деталь'
+        if undo:remember_change(f'{result} → {title}',undo)
+        announce(f'{title}: '+(result if undo else 'уже '+result))
+    except Exception as error:
+        messagebox.showwarning('Прозрачность детали',str(error),parent=w)
+
+lamp_button=header_action('',toggle_lamp,margin=10)
+kit.decorate(lamp_button,'lamp',17)
+if sys.platform=='win32':
+    from catalog_drag import CatalogDrag
+    lamp_drag=CatalogDrag(lamp_button,appearance,lamp_caption,drop_lamp,px(5))
+    lamp_button.bind('<ButtonPress-1>',lambda event:lamp_drag.start(None,event))
+    lamp_button.bind('<B1-Motion>',lambda event:lamp_drag.motion((event.x_root,event.y_root)))
+    lamp_button.bind('<ButtonRelease-1>',lambda event:lamp_drag.release((event.x_root,event.y_root)) and None)
+lamp_button.bind('<Button-3>',lamp_menu)
+lamp_button.bind('<Shift-F10>',lamp_menu)
+
+# Отмена назначений материала и прозрачности, пока программа открыта.
+changes=[]
+def announce(text,tone=blue):
+    report(text,tone)
+    if mat_page is not None:mat_page.notice(text)
+
+def remember_change(caption,undo):
+    changes.append((caption,undo))
+    del changes[:-20]
+    refresh_undo()
+
+def refresh_undo():
+    undo_header.configure(state='normal' if changes else 'disabled')
+    if mat_page is not None:mat_page.show_undo(changes[-1][0] if changes else '')
+
+def undo_change():
+    import kompas_drop
+    if not changes:return
+    caption,undo=changes[-1]
+    announce('КОМПАС-3D выполняет команду…')
+    w.update_idletasks()
+    try:
+        try:result=undo()
+        except kompas_drop.ChangedSince as changed:
+            if not messagebox.askyesno('Отменить',f'{caption}\n\n{changed}\nВсё равно вернуть прежнее состояние?',parent=w):
+                return announce('Отмена не выполнена')
+            result=undo(True)
+    except Exception as error:
+        announce('Отмена не выполнена','error')
+        if not messagebox.askyesno('Отменить',f'{caption}\n\n{error}\n\nУбрать это действие из списка отмены?',parent=w):return
+        result=None
+    changes.pop()
+    refresh_undo()
+    if result is not None:announce(f'Отменено: {caption}. {result}'.strip())
+
+def undo_key(event):
+    # Код клавиши Z не зависит от раскладки. В полях ввода Ctrl+Z остаётся за текстом.
+    if event.keycode!=90 or event.state&1 or w.grab_current() is not None:return
+    if event.widget.winfo_class() in ('Entry','TEntry','Text','TCombobox') and str(event.widget['state'])!='readonly':return
+    undo_change()
+    return 'break'
+
+undo_header=header_action('↶',undo_change)
+undo_header.configure(state='disabled')
+w.bind('<Control-KeyPress>',undo_key,add='+')
 label(header,('Общая база' if ROOT!=local_settings.APPLICATION else 'Локальная база')+'  ·  3.5.4',12,False,gray).pack(side='right')
 header_rule=frame(w,'line',height=1)
 header_rule.pack(fill='x')
@@ -1332,11 +1451,9 @@ def run(insert,quick=None):
             folder_placement.CURRENT_INSERT.reset(token)
     try:
         if quick is not None:
-            diameter,length,selected_family,pair,target,target_window=quick
             active=app().ActiveDocument
-            require(active and active.Reference==target,'Активная сборка изменилась. Перетащите стандарт заново.')
-            result=execute(selected_family['folder'],perform,diameter,length,True,selected_family,pair,
-                           component_name=assembly_name(diameter,length,selected_family,pair))
+            require(active and active.Reference==quick['target'],'Активная сборка изменилась. Перетащите позицию заново.')
+            result=execute(quick['folder'],quick['operation'],*quick['args'],component_name=quick.get('name',''))
         elif selection_active:
             if pick_hardware_result:
                 result=execute(pick_hardware_result['hardware']['folder'],use_catalog_row,pick_hardware_result,insert)
@@ -1357,7 +1474,7 @@ def run(insert,quick=None):
             result=execute(next(iter(tree.selection()),''),use_catalog_row,row,insert)
         report(result,blue)
         if insert:
-            hwnd=target_window if quick is not None else int(app().MainWindowHandle)
+            hwnd=quick['window'] if quick is not None else int(app().MainWindowHandle)
             if not w.attributes('-topmost'):
                 w.iconify()
             ctypes.windll.user32.SetForegroundWindow(ctypes.c_void_p(hwnd))
@@ -1564,9 +1681,10 @@ def show_hardware(item,rows):
     choose_hardware(previous_d if previous_d in hardware_rows else min(hardware_rows),previous_l)
     report('Выберите номинал. Размеры на рисунке — в миллиметрах.')
 
-def use_catalog_row(row,insert):
+def use_catalog_row(row,insert,panel=None):
     requested=custom_assembly_name(row,True)
-    if not selection_active and hardware_panel.winfo_ismapped() and hardware_choice.get()!=materials.FROM_MODEL:
+    if panel is None:panel=not selection_active and hardware_panel.winfo_ismapped()
+    if panel and hardware_choice.get()!=materials.FROM_MODEL:
         shared=materials.shared_choices().get(hardware_choice.get())
         require(shared,'Выберите материал из общей базы заново.')
         return materials.use_named_row(row,requested,insert,shared)
@@ -3225,13 +3343,131 @@ tree.bind('<<TreeLabelsChanged>>',lambda e:show_category() if gallery.winfo_mana
 tree.bind('<<FavoritesChanged>>',refresh_favorites)
 
 
+def drag_kind(item):
+    """Как вставлять позицию дерева перетаскиванием: family, own, hardware, rows или None."""
+    if item in FAMILIES:return 'family'
+    if item.startswith('user:standard:'):
+        key=item.rsplit(':',1)[1]
+        config=own_standard_data.get(key)
+        return 'own' if config and personal.template_path(key,config).is_file() else None
+    folder=item[len(special):] if item.startswith(special) else item
+    rows=groups.get(folder) or ()
+    if item.startswith(special):
+        return 'rows' if any(not row.get('hardware') for row in rows) else None
+    if any(row.get('hardware') for row in rows):return 'hardware'
+    return 'rows' if rows else None
+
+
 def quick_drag_enabled(item):
-    # Любое семейство из каталога (DIN 912, DIN 7984, DIN 7985 и т. д.) можно перетащить в сборку.
-    return item in FAMILIES
+    # Любая позиция каталога с моделью: винты, гайки, шайбы, обычные и свои модели.
+    return drag_kind(item) is not None
 
 
 def drag_label(item):
     return FAMILIES[item]['name'] if item in FAMILIES else tree.item(item,'text')
+
+
+def drag_entries(item,kind):
+    """Варианты для окна выбора: (подпись, параметры вставки для run)."""
+    result=[]
+    if kind=='own':
+        key=item.rsplit(':',1)[1]
+        config=own_standard_data[key]
+        if config.get('executions'):
+            for index,caption in enumerate(personal.execution_labels(config)):
+                result.append((caption,dict(folder=item,operation=personal.use,args=(key,config,[index],True))))
+        elif config.get('fields') and config.get('sizes'):
+            for sizes in config['sizes']:
+                result.append((' × '.join(personal.format_value(n) for n in sizes),
+                               dict(folder=item,operation=personal.use,args=(key,config,list(sizes),True))))
+        else:
+            result.append((config['name'],dict(folder=item,operation=personal.use,args=(key,config,[],True))))
+        return result
+    folder=item[len(special):] if item.startswith(special) else item
+    rows=groups.get(folder,())
+    if kind=='hardware':
+        panel=not selection_active and hardware_panel.winfo_ismapped() and hardware_folder==item
+        for row in rows:
+            if not row.get('hardware'):continue
+            caption=' · '.join(x for x in (nominal(row),row['name']) if x)
+            result.append((caption,dict(folder=item,operation=use_catalog_row,args=(row,True,panel))))
+    else:
+        for row in rows:
+            if item.startswith(special) and row.get('hardware'):continue
+            caption=' · '.join(x for x in (nominal(row) if row.get('d') else '',
+                                          row['name'] or Path(row['path']).stem,Path(row['path']).name) if x)
+            result.append((caption,dict(folder=item,operation=use_catalog_row,args=(row,True,False))))
+    return result
+
+
+def entry_dialog(title,entries,accept):
+    """Окно выбора типоразмера со строкой поиска. Enter или двойной щелчок вставляют позицию."""
+    dialog=tk.Toplevel(w)
+    dialog.withdraw()
+    dialog.title(title)
+    dialog.resizable(False,False)
+    dialog.transient(w)
+    dialog.attributes('-topmost',True)
+    appearance.paint(dialog,bg='surface')
+    text=tk.StringVar()
+    field=ttk.Entry(dialog,textvariable=text,width=52,font=font(14))
+    field.pack(fill='x',padx=inset,pady=(inset,px(6)),ipady=px(3))
+    results=tk.Listbox(dialog,width=52,height=12,exportselection=False,bd=0,activestyle='none',font=font(13))
+    appearance.paint(results,bg='subtle',fg='text',selectbackground='selected',selectforeground='selected_text')
+    results.pack(fill='both',expand=True,padx=inset)
+    hint_text='Enter / двойной щелчок — вставить    Esc — отмена'
+    feedback=label(dialog,hint_text,12,False,gray,anchor='w')
+    feedback.pack(fill='x',padx=inset,pady=(px(6),inset))
+    shown=[]
+
+    def refill(*args):
+        words=[normalize(word) for word in text.get().split()]
+        shown.clear()
+        results.delete(0,'end')
+        for caption,spec in entries:
+            haystack=normalize(caption)
+            if all(word in haystack for word in words):
+                shown.append(spec)
+                results.insert('end',caption)
+        if shown:results.selection_set(0)
+        feedback.configure(text=hint_text if shown else 'Ничего не найдено')
+
+    def move(step):
+        if not shown:return 'break'
+        picked=results.curselection()
+        index=max(0,min(len(shown)-1,(picked[0] if picked else 0)+step))
+        results.selection_clear(0,'end')
+        results.selection_set(index)
+        results.see(index)
+        return 'break'
+
+    def choose(event=None):
+        picked=results.curselection()
+        if not picked:return 'break'
+        spec=shown[picked[0]]
+        dialog.destroy()
+        accept(spec)
+        return 'break'
+
+    text.trace_add('write',refill)
+    for sequence,step in (('<Down>',1),('<Up>',-1),('<Next>',8),('<Prior>',-8)):
+        field.bind(sequence,lambda event,offset=step:move(offset))
+    for control in (field,dialog):
+        for sequence in ('<Return>','<KP_Enter>'):
+            control.bind(sequence,choose)
+    results.bind('<Double-Button-1>',choose)
+    dialog.bind('<Escape>',lambda e:dialog.destroy())
+    refill()
+    dialog.update_idletasks()
+    local_settings.place_window(dialog)
+    dialog._okbsp_placed=True
+    dialog.deiconify()
+    appearance.apply_title_bar(dialog)
+    dialog.grab_set()
+    dialog.lift()
+    dialog.focus_force()
+    field.focus_set()
+    return dialog
 
 
 def drop_standard(item,x,y):
@@ -3242,20 +3478,31 @@ def drop_standard(item,x,y):
     if not hit:return
     target_window=win32gui.GetAncestor(hit,2)
     if target_window==win32gui.GetAncestor(w.winfo_id(),2):return
+    kind=drag_kind(item)
+    if kind is None:return
     try:
         application=app()
         main_window=int(application.MainWindowHandle)
         if win32process.GetWindowThreadProcessId(target_window)[1]!=win32process.GetWindowThreadProcessId(main_window)[1]:
-            report('Перетащите '+FAMILIES[item]['name']+' в окно активной сборки КОМПАСа.')
+            report('Перетащите '+drag_label(item)+' в окно активной сборки КОМПАСа.')
             return
         document=application.ActiveDocument
         require(document and document.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
     except Exception as error:
         report(str(error),'error')
         return
-    selected_family=FAMILIES[item]
-    pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
-    quick_size_dialog(selected_family,pair,document.Reference,target_window)
+    if kind=='family':
+        selected_family=FAMILIES[item]
+        pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
+        quick_size_dialog(selected_family,pair,document.Reference,target_window)
+        return
+    entries=drag_entries(item,kind)
+    if not entries:
+        report('Для этой позиции нет доступных типоразмеров.','error')
+        return
+    target=document.Reference
+    entry_dialog(drag_label(item),entries,
+                 lambda spec:run(True,dict(spec,target=target,window=target_window)))
 
 
 def quick_size_dialog(selected_family,pair,target,target_window):
@@ -3317,7 +3564,10 @@ def quick_size_dialog(selected_family,pair,target,target_window):
                 focus(index)
                 return 'break'
         dialog.destroy()
-        run(True,(diameter,length,selected_family,pair,target,target_window))
+        run(True,dict(folder=selected_family['folder'],operation=perform,
+                      args=(diameter,length,True,selected_family,pair),
+                      name=assembly_name(diameter,length,selected_family,pair),
+                      target=target,window=target_window))
         return 'break'
 
     for control in (*entries,*captions,fields,feedback,dialog):
