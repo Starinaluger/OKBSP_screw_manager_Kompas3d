@@ -1,0 +1,15 @@
+../../bin/striprtf.exe,sha256=zDFruiBRrD_kttrPQCDOq76dWxrBT_C05I8RCQjZizI,108368
+striprtf-0.0.35.dist-info/INSTALLER,sha256=zuuue4knoyJ-UwPPXg8fezS7VCrXJQrAP7zeNuwvFQg,4
+striprtf-0.0.35.dist-info/METADATA,sha256=QBIjUsYlC2ilVW_Szd7Ewoesxnvle5NP_gkh9X1YHiY,2390
+striprtf-0.0.35.dist-info/RECORD,,
+striprtf-0.0.35.dist-info/REQUESTED,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+striprtf-0.0.35.dist-info/WHEEL,sha256=lCkmxWfQsSc9CfIClYeavTdQeEX2toPqufh9gI35EQA,87
+striprtf-0.0.35.dist-info/entry_points.txt,sha256=CtNro5OC0oftcsJqD42pYfmoV3KQh2ejHTOq4Uhhn3k,52
+striprtf-0.0.35.dist-info/licenses/LICENSE,sha256=Xj0zmSAs0fgBlqOzODa2fV4n32y-3QWcOqb0rp8FQng,1512
+striprtf/__init__.py,sha256=ZygAIkX6Nbjag1czWdQa-yP-GM1mBE_9ss21Xh__JFc,34
+striprtf/__pycache__/__init__.cpython-39.pyc,,
+striprtf/__pycache__/_version.cpython-39.pyc,,
+striprtf/__pycache__/striprtf.cpython-39.pyc,,
+striprtf/_version.py,sha256=QmUV3Ydc9xA0pOuihDI_wM1kvEzVZrdkq2eiedTW2UA,23
+striprtf/py.typed,sha256=47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU,0
+striprtf/striprtf.py,sha256=TQPTCsbWCA2-IFo6FJvnMgDX03D4ZrdqZXkpEOeSdPQ,13229
