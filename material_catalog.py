@@ -74,10 +74,12 @@ def assign(doc,r):
     old=(e.Material,e.Density,color.UseColor,color.Color)
     try:
         f.require(e.SetMaterial(r['name'],density) and e.Update(),'Не удалось назначить материал.')
-        color.UseColor=-1
-        color.Color=value
-        for k,v in optics.items():setattr(color,k,v)
-        f.require(p.Update(),'Не удалось обновить цвет.')
+        # Если цвет уже такой, КОМПАСу нечего менять и Update() возвращает False.
+        if color.Color!=value or any(not math.isclose(getattr(color,k),v,abs_tol=1e-3) for k,v in optics.items()):
+            color.UseColor=-1
+            color.Color=value
+            for k,v in optics.items():setattr(color,k,v)
+            f.require(p.Update(),'Не удалось обновить цвет.')
         part=f.doc3(doc).TopPart
         f.require(part.Material==r['name'] and math.isclose(part.Density,density,rel_tol=1e-6) and
                   f.cast(part,'IColorParam7').Color==value,'Проверьте свойства детали.')
@@ -286,12 +288,6 @@ def create(ui):
                       'Это файл библиотеки крепежа. Выберите материал в карточке крепежа перед вставкой.')
             apply_to_document(part_doc,r)
             return
-        execution='\nИсполнение: '+(target.marking or str(target.embodiment)) if target.embodiments>1 else ''
-        if not messagebox.askyesno('Назначить материал',
-                f'Назначить «{r["name"]}» детали «{target.name}»?\n\n'
-                f'Сейчас: {target.material or "не задан"}\nФайл: {target.path.name}{execution}\n\n'
-                'Файл детали будет изменён и сохранён. Материал изменится во всех сборках с этой деталью.',
-                parent=w):return
         repaint=ask_repaint(target.component)
         msg.configure(text='КОМПАС-3D выполняет команду…')
         w.update_idletasks()
@@ -301,7 +297,7 @@ def create(ui):
             msg.configure(text='Материал не назначен')
             raise
         ui['remember_change'](f'{r["name"]} → {target.name}',undo)
-        msg.configure(text=f'Назначено • {target.name}\n'+
+        msg.configure(text=f'Назначено • {target.name}\nБыло: {target.material or "не задан"}\n'+
                       ('Файл детали сохранён.' if refreshed else 'Файл детали сохранён. Перестройте сборку в КОМПАСе.')+
                       unpainted(failed))
     def persist(items,selected=None):

@@ -1,9 +1,20 @@
 # -*- mode: python ; coding: utf-8 -*-
 
 
+from pathlib import Path
+import sys
+
+root = Path(SPECPATH)
+sys.path.insert(0, str(root))
+from bundle import assemble
+
+desktop = Path(workpath) / 'okbsp_desktop.py'
+desktop.parent.mkdir(parents=True, exist_ok=True)
+desktop.write_bytes(assemble())
+
 a = Analysis(
-    ['okbsp_desktop.py'],
-    pathex=[],
+    [str(desktop)],
+    pathex=[str(root)],
     binaries=[],
     datas=[('OKBSP.ico', '.'), ('cat32.png', '.'), ('cat40.png', '.'), ('cat44.png', '.'), ('cat48.png', '.'), ('cat52.png', '.'), ('cat56.png', '.'), ('cat60.png', '.'), ('cat64.png', '.'), ('cat68.png', '.'), ('cat72.png', '.'), ('cat80.png', '.'), ('cat88.png', '.')],
     hiddenimports=['win32timezone'],

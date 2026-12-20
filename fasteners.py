@@ -136,6 +136,9 @@ def action(d,l,insert=False,family=FAMILY):
     p=generate(a,d) if family is FAMILY else ROOT/row['path']
     require(p.is_file(),'Не найден файл '+str(p))
     i=lengths.index(l)
+    if insert:
+        from project_files import place
+        p=place(a,assembly,p)
     opened=getdoc(a,p)
     if not insert:
         doc=opened or a.Documents.Open(str(p),True,False)

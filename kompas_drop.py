@@ -12,6 +12,7 @@ import win32gui
 import win32process
 
 import fasteners as f
+from project_files import FOLDER
 
 
 def window_process(hwnd):
@@ -220,7 +221,9 @@ def show_source_color(assembly,target):
 
 
 def in_library(path):
-    return Path(path).resolve().is_relative_to(f.ROOT.resolve())
+    """Файл базы или его копия в проекте: одной копией пользуются все вставки."""
+    path=Path(path).resolve()
+    return path.is_relative_to(f.ROOT.resolve()) or FOLDER in path.parts
 
 
 @contextmanager
@@ -267,6 +270,8 @@ def editable_file(path,embodiment,embodiments,marking):
                       'Исполнения в файле отличаются от сборки. Обновите сборку и повторите.')
             with selected_embodiment(doc,embodiment):
                 yield doc
+                # В скрытом окне новый цвет попадает в свойства, но не на модель, пока её не перестроить.
+                f.doc3(doc).RebuildDocument()
             doc.Save()
             f.require(not doc.Changed,'КОМПАС не сохранил файл детали.')
         finally:
@@ -380,6 +385,8 @@ def assign_to_document(doc,row,assign,repaint=False):
         assign(doc,row)
         if repaint:
             failed,painting=clear_painting(f.doc3(doc).TopPart)
+        # Цвет в свойствах мог уже совпадать, а модель остаться прежнего цвета.
+        f.doc3(doc).RebuildDocument()
     after=material_state(doc)
     refresh_windows(doc)
 
@@ -394,6 +401,7 @@ def assign_to_document(doc,row,assign,repaint=False):
         f.require(not opened.ReadOnly,'Деталь открыта только для чтения.')
         with undo_step(opened),selected_embodiment(opened,index):
             lost=restore_material(opened,before,after,painting,force)
+            f.doc3(opened).RebuildDocument()
         refresh_windows(opened)
         return 'Сохраните деталь в КОМПАСе.'+lost_colors(lost)
     return failed,undo

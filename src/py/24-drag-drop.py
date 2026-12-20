@@ -1,0 +1,253 @@
+def drag_kind(item):
+    """Как вставлять позицию дерева перетаскиванием: family, own, hardware, rows или None."""
+    if item in FAMILIES:return 'family'
+    if item.startswith('user:standard:'):
+        key=item.rsplit(':',1)[1]
+        config=own_standard_data.get(key)
+        return 'own' if config and personal.template_path(key,config).is_file() else None
+    folder=item[len(special):] if item.startswith(special) else item
+    rows=groups.get(folder) or ()
+    if item.startswith(special):
+        return 'rows' if any(not row.get('hardware') for row in rows) else None
+    if any(row.get('hardware') for row in rows):return 'hardware'
+    return 'rows' if rows else None
+
+
+def quick_drag_enabled(item):
+    # Любая позиция каталога с моделью: винты, гайки, шайбы, обычные и свои модели.
+    return drag_kind(item) is not None
+
+
+def drag_label(item):
+    return FAMILIES[item]['name'] if item in FAMILIES else tree.item(item,'text')
+
+
+def drag_entries(item,kind):
+    """Варианты для окна выбора: (подпись, параметры вставки для run)."""
+    result=[]
+    if kind=='own':
+        key=item.rsplit(':',1)[1]
+        config=own_standard_data[key]
+        if config.get('executions'):
+            for index,caption in enumerate(personal.execution_labels(config)):
+                result.append((caption,dict(folder=item,operation=personal.use,args=(key,config,[index],True))))
+        elif config.get('fields') and config.get('sizes'):
+            for sizes in config['sizes']:
+                result.append((' × '.join(personal.format_value(n) for n in sizes),
+                               dict(folder=item,operation=personal.use,args=(key,config,list(sizes),True))))
+        else:
+            result.append((config['name'],dict(folder=item,operation=personal.use,args=(key,config,[],True))))
+        return result
+    folder=item[len(special):] if item.startswith(special) else item
+    rows=groups.get(folder,())
+    if kind=='hardware':
+        panel=not selection_active and hardware_panel.winfo_ismapped() and hardware_folder==item
+        for row in rows:
+            if not row.get('hardware'):continue
+            caption=' · '.join(x for x in (nominal(row),row['name']) if x)
+            result.append((caption,dict(folder=item,operation=use_catalog_row,args=(row,True,panel))))
+    else:
+        for row in rows:
+            if item.startswith(special) and row.get('hardware'):continue
+            caption=' · '.join(x for x in (nominal(row) if row.get('d') else '',
+                                          row['name'] or Path(row['path']).stem,Path(row['path']).name) if x)
+            result.append((caption,dict(folder=item,operation=use_catalog_row,args=(row,True,False))))
+    return result
+
+
+def entry_dialog(title,entries,accept):
+    """Окно выбора типоразмера со строкой поиска. Enter или двойной щелчок вставляют позицию."""
+    dialog=tk.Toplevel(w)
+    dialog.withdraw()
+    dialog.title(title)
+    dialog.resizable(False,False)
+    dialog.transient(w)
+    dialog.attributes('-topmost',True)
+    appearance.paint(dialog,bg='surface')
+    text=tk.StringVar()
+    field=ttk.Entry(dialog,textvariable=text,width=52,font=font(14))
+    field.pack(fill='x',padx=inset,pady=(inset,px(6)),ipady=px(3))
+    results=tk.Listbox(dialog,width=52,height=12,exportselection=False,bd=0,activestyle='none',font=font(13))
+    appearance.paint(results,bg='subtle',fg='text',selectbackground='selected',selectforeground='selected_text')
+    results.pack(fill='both',expand=True,padx=inset)
+    hint_text='Enter / двойной щелчок — вставить    Esc — отмена'
+    feedback=label(dialog,hint_text,12,False,gray,anchor='w')
+    feedback.pack(fill='x',padx=inset,pady=(px(6),inset))
+    shown=[]
+
+    def refill(*args):
+        words=[normalize(word) for word in text.get().split()]
+        shown.clear()
+        results.delete(0,'end')
+        for caption,spec in entries:
+            haystack=normalize(caption)
+            if all(word in haystack for word in words):
+                shown.append(spec)
+                results.insert('end',caption)
+        if shown:results.selection_set(0)
+        feedback.configure(text=hint_text if shown else 'Ничего не найдено')
+
+    def move(step):
+        if not shown:return 'break'
+        picked=results.curselection()
+        index=max(0,min(len(shown)-1,(picked[0] if picked else 0)+step))
+        results.selection_clear(0,'end')
+        results.selection_set(index)
+        results.see(index)
+        return 'break'
+
+    def choose(event=None):
+        picked=results.curselection()
+        if not picked:return 'break'
+        spec=shown[picked[0]]
+        dialog.destroy()
+        accept(spec)
+        return 'break'
+
+    text.trace_add('write',refill)
+    for sequence,step in (('<Down>',1),('<Up>',-1),('<Next>',8),('<Prior>',-8)):
+        field.bind(sequence,lambda event,offset=step:move(offset))
+    for control in (field,dialog):
+        for sequence in ('<Return>','<KP_Enter>'):
+            control.bind(sequence,choose)
+    results.bind('<Double-Button-1>',choose)
+    dialog.bind('<Escape>',lambda e:dialog.destroy())
+    refill()
+    dialog.update_idletasks()
+    local_settings.place_window(dialog)
+    dialog._okbsp_placed=True
+    dialog.deiconify()
+    appearance.apply_title_bar(dialog)
+    dialog.grab_set()
+    dialog.lift()
+    dialog.focus_force()
+    field.focus_set()
+    return dialog
+
+
+def drop_standard(item,x,y):
+    import win32gui
+    import win32process
+
+    hit=win32gui.WindowFromPoint((x,y))
+    if not hit:return
+    target_window=win32gui.GetAncestor(hit,2)
+    if target_window==win32gui.GetAncestor(w.winfo_id(),2):return
+    kind=drag_kind(item)
+    if kind is None:return
+    try:
+        application=app()
+        main_window=int(application.MainWindowHandle)
+        if win32process.GetWindowThreadProcessId(target_window)[1]!=win32process.GetWindowThreadProcessId(main_window)[1]:
+            report('Перетащите '+drag_label(item)+' в окно активной сборки КОМПАСа.')
+            return
+        document=application.ActiveDocument
+        require(document and document.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    except Exception as error:
+        report(str(error),'error')
+        return
+    if kind=='family':
+        selected_family=FAMILIES[item]
+        pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
+        quick_size_dialog(selected_family,pair,document.Reference,target_window)
+        return
+    entries=drag_entries(item,kind)
+    if not entries:
+        report('Для этой позиции нет доступных типоразмеров.','error')
+        return
+    target=document.Reference
+    entry_dialog(drag_label(item),entries,
+                 lambda spec:run(True,dict(spec,target=target,window=target_window)))
+
+
+def quick_size_dialog(selected_family,pair,target,target_window):
+    dialog=tk.Toplevel(w)
+    dialog.withdraw()
+    dialog.title(selected_family['name'])
+    dialog.resizable(False,False)
+    dialog.transient(w)
+    dialog.attributes('-topmost',True)
+    appearance.paint(dialog,bg='surface')
+    fields=frame(dialog)
+    fields.pack(fill='both',padx=inset,pady=(inset,px(6)))
+    entries=[]
+    captions=[]
+    for column,caption in enumerate(('Диаметр, мм','Длина, мм')):
+        text=label(fields,caption,13,True)
+        text.grid(row=0,column=column,sticky='w',padx=(0,px(10)),pady=(0,px(4)))
+        field=ttk.Entry(fields,width=11,font=font(18,True),justify='center')
+        field.grid(row=1,column=column,sticky='ew',padx=(0,px(10)))
+        entries.append(field)
+        captions.append(text)
+    feedback=label(dialog,'ЛКМ / Tab — поле    Enter / пробел — вставить',12,False,gray,anchor='w')
+    feedback.pack(fill='x',padx=inset,pady=(0,inset))
+
+    def focus(index):
+        entries[index].focus_set()
+        entries[index].selection_range(0,'end')
+        for i,caption in enumerate(captions):
+            appearance.paint(caption,fg='accent' if i==index else 'text')
+
+    active_index=0
+    def cycle(event=None):
+        nonlocal active_index
+        active_index=1-active_index
+        focus(active_index)
+        return 'break'
+
+    def read_size(index):
+        return float(entries[index].get().strip().replace(',','.'))
+
+    def accept(event=None):
+        nonlocal active_index
+        specs=ROWS[selected_family['folder']]
+        for index in range(2):
+            try:
+                number=read_size(index)
+            except ValueError:
+                number=None
+            if index==0 and number in specs:
+                diameter=specs[number]['d']
+            elif index==1 and number in specs[diameter]['lengthsMm']:
+                lengths=specs[diameter]['lengthsMm']
+                length=lengths[lengths.index(number)]
+            else:
+                active_index=index
+                message='Укажите диаметр из каталога.' if index==0 else f'Для М{diameter:g} такой длины нет.'
+                feedback.configure(text=message)
+                appearance.paint(feedback,fg='error')
+                focus(index)
+                return 'break'
+        dialog.destroy()
+        run(True,dict(folder=selected_family['folder'],operation=perform,
+                      args=(diameter,length,True,selected_family,pair),
+                      name=assembly_name(diameter,length,selected_family,pair),
+                      target=target,window=target_window))
+        return 'break'
+
+    for control in (*entries,*captions,fields,feedback,dialog):
+        control.bind('<Button-1>',cycle)
+    for control in (*entries,dialog):
+        for sequence in ('<Tab>','<Shift-Tab>'):
+            control.bind(sequence,cycle)
+        for sequence in ('<Return>','<KP_Enter>','<space>'):
+            control.bind(sequence,accept)
+    dialog.bind('<Escape>',lambda e:dialog.destroy())
+    dialog.update_idletasks()
+    local_settings.place_window(dialog)
+    dialog._okbsp_placed=True
+    dialog.deiconify()
+    appearance.apply_title_bar(dialog)
+    dialog.grab_set()
+    dialog.lift()
+    dialog.focus_force()
+    focus(0)
+    return dialog
+
+
+if sys.platform=='win32':
+    from catalog_drag import CatalogDrag
+    tree_preferences.external=CatalogDrag(tree,appearance,drag_label,drop_standard,px(5))
+    tree_preferences.external_enabled=quick_drag_enabled
+
+

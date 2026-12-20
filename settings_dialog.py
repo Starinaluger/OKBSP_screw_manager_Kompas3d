@@ -6,6 +6,7 @@ from tkinter.font import Font,families
 
 from appearance import FONT_ROLES,FONT_SIZES,PALETTES,THEME_NAMES
 import local_settings
+import project_files
 
 
 COLOR_NAMES={
@@ -127,6 +128,14 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
     ttk.Button(path_row,text='Обзор…',command=browse).pack(side='right')
     caption(library,'Можно выбрать папку всей базы ОКБСП или папку «Модели» внутри неё.\n'
                     'Для сетевой библиотеки укажите общий сетевой путь.',wraplength=550).pack(fill='x',pady=12)
+    copying=tk.BooleanVar(dialog,value=project_files.enabled())
+    def save_copying():
+        try:local_settings.set_option(project_files.OPTION,copying.get())
+        except OSError as error:messagebox.showwarning('Библиотека',str(error),parent=dialog)
+    ttk.Checkbutton(library,text='Копировать крепёж в папку проекта при вставке',
+                    variable=copying,command=save_copying).pack(anchor='w',pady=(6,0))
+    caption(library,f'Копии хранятся в папке «{project_files.FOLDER}» рядом со сборкой. Если выключить, '
+                    'сборка будет ссылаться на файлы общей библиотеки.',wraplength=550).pack(fill='x',pady=(4,0))
     def apply_library():
         try:
             if not path.get().strip():raise ValueError('Укажите папку библиотеки.')

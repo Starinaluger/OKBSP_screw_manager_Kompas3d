@@ -79,7 +79,8 @@ class CatalogDrag:
             self.stop()
             return
         point = win32gui.GetCursorPos()
-        if not win32api.GetAsyncKeyState(win32con.VK_LBUTTON) & 0x8000:
+        primary = win32con.VK_RBUTTON if win32api.GetSystemMetrics(23) else win32con.VK_LBUTTON
+        if not win32api.GetAsyncKeyState(primary) & 0x8000:
             # The pointer can leave Tk's capture before it delivers ButtonRelease.
             if self.outside(point):
                 self.release(point)
@@ -90,7 +91,7 @@ class CatalogDrag:
         self.job = self.widget.after(18, self.track)
 
     def motion(self, point):
-        if self.moved(point) and (self.outside(point) or abs(point[0]-self.origin[1])>=12):
+        if self.moved(point):
             self.show(self.origin[0], point)
         else:
             self.hide_badge()

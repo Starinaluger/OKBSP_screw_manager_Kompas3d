@@ -283,6 +283,8 @@ def use_file(p, row, insert, read_only=False, validate=None):
     if insert:
         f.require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
         f.require(not assembly.PathName or Path(assembly.PathName)!=p,'Нельзя вставить сборку саму в себя.')
+        from project_files import place
+        p=place(a,assembly,p)
     opened = f.getdoc(a,p)
     if read_only and insert:
         f.require(not opened or not opened.Changed, 'Закройте изменённое исполнение перед вставкой.')
