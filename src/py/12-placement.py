@@ -120,6 +120,12 @@ def run(insert,quick=None):
         finally:
             folder_placement.CURRENT_INSERT.reset(token)
     try:
+        if quick is not None and quick.get('export') is not None:
+            # Перетаскивание в папку: файл исполнения сохраняется туда, сборка не нужна.
+            with saving_to_folder(quick['export']):
+                result=quick['operation'](*quick['args'])
+            report(result,blue)
+            return
         if quick is not None:
             active=app().ActiveDocument
             require(active and active.Reference==quick['target'],'Активная сборка изменилась. Перетащите позицию заново.')

@@ -30,7 +30,7 @@ def paint_sections():
     for value,control in section_buttons.items():
         button_style(control,'selected' if value==section_active else 'quiet')
 
-brand=label(header,'ОКБСП',14,True)
+brand=label(header,'ОКБСП',11,False,gray)
 brand.pack(side='left')
 section_bar=frame(header,'header')
 section_bar.pack(side='left',padx=(px(14),0))

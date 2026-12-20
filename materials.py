@@ -136,16 +136,14 @@ def variant(app,diameter,length,family,pair,requested_name=None):
 
 def use(diameter,length,insert,family,pair,requested_name=None):
     app=f.app()
-    assembly=app.ActiveDocument
-    if insert:f.require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    assembly=f.active_assembly(app) if insert else None
     target,index,name=variant(app,diameter,length,family,pair,requested_name)
-    if insert:assembly.Active=True
+    if assembly is not None:assembly.Active=True
     return lib.use_file(target,{'i':index,'name':name},insert,read_only=True)
 
 def use_named_row(row,name,insert,shared=None):
     app=f.app()
-    assembly=app.ActiveDocument
-    if insert:f.require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    assembly=f.active_assembly(app) if insert else None
     source=(f.ROOT/row['path']).resolve()
     f.require(source.is_relative_to(lib.MODELS.resolve()) and source.is_file(),'Исходная модель не найдена.')
     f.require(lib.fingerprint(source)==row['stamp'],'Модель изменилась. Актуализируйте библиотеку.')
@@ -181,5 +179,5 @@ def use_named_row(row,name,insert,shared=None):
             try:temp.rename(target)
             except FileExistsError:pass
         finally:temp.unlink(missing_ok=True)
-    if insert:assembly.Active=True
+    if assembly is not None:assembly.Active=True
     return lib.use_file(target,{'i':index if index is not None else 0,'name':name},insert,read_only=True)

@@ -1,5 +1,6 @@
 from pathlib import Path
-import json, os, sys, shutil, uuid, math
+import json, os, sys, shutil, uuid, math, re
+import contextvars
 from contextlib import contextmanager
 from win32com.client import CastTo as cast, gencache, GetActiveObject
 
@@ -29,6 +30,46 @@ def app():
         raise RuntimeError('Запустите КОМПАС-3D v23 и повторите действие.') from e
 def require(ok,msg):
     if not ok: raise RuntimeError(msg)
+
+# Папка, куда сохранить позицию вместо вставки в сборку (перетаскивание в Проводник).
+EXPORT=contextvars.ContextVar('okbsp_export',default=None)
+
+@contextmanager
+def saving_to_folder(folder):
+    token=EXPORT.set(Path(folder))
+    try:yield
+    finally:EXPORT.reset(token)
+
+def active_assembly(a):
+    """Сборка для вставки. При сохранении в папку сборка не нужна: None."""
+    if EXPORT.get() is not None:return None
+    assembly=a.ActiveDocument
+    require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    return assembly
+
+def free_name(folder,stem,suffix):
+    stem=re.sub(r'[<>:"/\\|?*\x00-\x1f]',' ',stem)
+    stem=' '.join(stem.split()).strip(' .')[:120].rstrip(' .') or 'Модель'
+    target=folder/(stem+suffix)
+    number=2
+    while target.exists():
+        target=folder/f'{stem} ({number}){suffix}'
+        number+=1
+    return target
+
+def export_embodiment(doc,p,i):
+    """Сохранить выбранное исполнение открытого файла отдельным файлом в папку EXPORT."""
+    folder=EXPORT.get()
+    require(p.suffix.lower()=='.m3d','Сборки из базы в папку не сохраняются: они ссылаются на другие файлы.')
+    require(folder.is_dir(),'Папка не найдена: '+str(folder))
+    part=doc3(doc).TopPart
+    m=manager(part)
+    target=free_name(folder,part.Name or p.stem,p.suffix)
+    if m.EmbodimentCount==1:
+        shutil.copyfile(p,target)
+    else:
+        require(m.Embodiment(i).SaveAs(str(target)) and target.is_file(),'КОМПАС не сохранил исполнение в папку.')
+    return f'Сохранено: {target.name}  ·  {folder}'
 def getdoc(a,p):
     for i in range(a.Documents.Count):
         x=a.Documents.Item(i)
@@ -129,14 +170,13 @@ def generate(a,d):
     return target
 def action(d,l,insert=False,family=FAMILY):
     a=app()
-    assembly=a.ActiveDocument
-    if insert:require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    assembly=active_assembly(a) if insert else None
     row=specification(family,d)
     lengths=row['lengthsMm']
     p=generate(a,d) if family is FAMILY else ROOT/row['path']
     require(p.is_file(),'Не найден файл '+str(p))
     i=lengths.index(l)
-    if insert:
+    if assembly is not None:
         from project_files import place
         p=place(a,assembly,p)
     opened=getdoc(a,p)
@@ -160,6 +200,8 @@ def action(d,l,insert=False,family=FAMILY):
             raise RuntimeError('Сохраните изменения винта перед сменой исполнения.')
         select(m,i)
         verify(doc,d,l,family)
+        if assembly is None:
+            return export_embodiment(doc,p,i)
         assembly.Active=True
         require(a.ActiveDocument.Reference==assembly.Reference,'Не удалось активировать сборку.')
         process=cast(assembly,'IKompasDocument3D1')

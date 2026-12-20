@@ -1,0 +1,8 @@
+# Python
+__pycache__/
+*.pyc
+
+# Сборка
+build/
+dist/
+okbsp_desktop.py

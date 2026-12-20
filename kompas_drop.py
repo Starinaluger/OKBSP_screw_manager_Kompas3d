@@ -434,6 +434,11 @@ def set_transparency(doc,part,percent):
             part.Update()
             raise
     refresh_windows(doc)
+    return color_undo(doc,part,before,wanted)
+
+
+def color_undo(doc,part,before,wanted):
+    """Отмена изменения цвета вставки или открытой детали."""
     reference=doc.Reference
 
     def undo(force=False):
@@ -448,6 +453,54 @@ def set_transparency(doc,part,percent):
         refresh_windows(opened)
         return ''
     return undo
+
+
+def restore_transparency(doc,part,material_opacity):
+    """Вернуть детали прозрачность её материала.
+
+    В сборке вставка снова берёт цвет из файла детали; свой цвет вставки остаётся,
+    меняется только прозрачность. В окне детали прозрачность берётся из базы материалов:
+    material_opacity(название) возвращает Transparency КОМПАСа (1 — непрозрачная).
+    Возвращает (отмена или None, итоговая Transparency).
+    """
+    f.require(not doc.ReadOnly,'Документ КОМПАСа открыт только для чтения.')
+    color=f.cast(part,'IColorParam7')
+    before=color_state(part)
+    if doc.DocumentType==4:
+        opacity=material_opacity(part.Material or '')
+        wanted=dict(before,Transparency=opacity)
+        if same_color(part,wanted):
+            return None,opacity
+        with undo_step(doc):
+            try:
+                color.Transparency=opacity
+                part.Update()
+                f.require(same_color(part,wanted),'КОМПАС не сохранил прозрачность детали.')
+            except Exception:
+                put_color(part,before)
+                part.Update()
+                raise
+        refresh_windows(doc)
+        return color_undo(doc,part,before,wanted),opacity
+    with undo_step(doc):
+        try:
+            if before['mode']!=COLOR_SOURCE:
+                color.UseColor=COLOR_SOURCE
+                part.Update()
+            source=color_state(part)
+            if before['mode'] in (COLOR_OWN,-1) and before['Color']!=source['Color']:
+                # Свой цвет вставки оставить, из файла детали взять только прозрачность.
+                put_color(part,dict(before,Transparency=source['Transparency']))
+                part.Update()
+        except Exception:
+            put_color(part,before)
+            part.Update()
+            raise
+    after=color_state(part)
+    if after['mode']==before['mode'] and same_color(part,before):
+        return None,after['Transparency']
+    refresh_windows(doc)
+    return color_undo(doc,part,before,after),after['Transparency']
 
 
 def open_component(part):

@@ -1,23 +1,25 @@
-# Лампочка: перетаскивание на деталь сборки меняет только прозрачность вставки.
-lamp_solid=False
+# Две лампочки. Пустая делает деталь прозрачной, закрашенная возвращает прозрачность материала.
+# Перетаскивание на деталь меняет только цвет вставки в сборке или цвет открытой детали.
 def lamp_percent():
     value=local_settings.read(local_settings.PREFERENCES,{}).get('dragTransparency',70)
     return value if isinstance(value,int) and 1<=value<=99 else 70
 
-def toggle_lamp():
-    global lamp_solid
-    lamp_solid=not lamp_solid
-    kit.decorate(lamp_button,'lamp_on' if lamp_solid else 'lamp',17)
-    report(lamp_caption()+': перетащите лампочку на деталь в сборке')
-
 def lamp_caption(item=None):
-    return 'Непрозрачная' if lamp_solid else f'Прозрачность {lamp_percent()}%'
+    return f'Прозрачность {lamp_percent()}%'
+
+def solid_caption(item=None):
+    return 'Прозрачность материала'
+
+def lamp_hint():
+    report(lamp_caption()+': перетащите лампочку на деталь. Правая кнопка — выбрать процент')
+
+def solid_hint():
+    report('Прозрачность материала: перетащите лампочку на деталь')
 
 def set_lamp_percent(value):
     try:local_settings.set_option('dragTransparency',value)
     except OSError as error:return messagebox.showwarning('Прозрачность',str(error),parent=w)
-    if lamp_solid:toggle_lamp()
-    report(lamp_caption()+': перетащите лампочку на деталь в сборке')
+    lamp_hint()
 
 def ask_lamp_percent():
     value=simpledialog.askinteger('Прозрачность','Прозрачность детали, % (1–99)',parent=w,
@@ -37,27 +39,67 @@ def lamp_menu(event):
 
 def drop_lamp(item,x,y):
     import kompas_drop
-    percent=0 if lamp_solid else lamp_percent()
+    percent=lamp_percent()
     try:
         found=kompas_drop.display_target((x,y))
         if found is None:return
         document,part=found
         undo=kompas_drop.set_transparency(document,part,percent)
-        result=f'прозрачность {percent}%' if percent else 'непрозрачная'
+        result=f'прозрачность {percent}%'
         title=part.Name or 'Деталь'
         if undo:remember_change(f'{result} → {title}',undo)
         announce(f'{title}: '+(result if undo else 'уже '+result))
     except Exception as error:
         messagebox.showwarning('Прозрачность детали',str(error),parent=w)
 
-lamp_button=header_action('',toggle_lamp,margin=10)
-kit.decorate(lamp_button,'lamp',17)
-if sys.platform=='win32':
-    from catalog_drag import CatalogDrag
-    lamp_drag=CatalogDrag(lamp_button,appearance,lamp_caption,drop_lamp,px(5))
-    lamp_button.bind('<ButtonPress-1>',lambda event:lamp_drag.start(None,event))
-    lamp_button.bind('<B1-Motion>',lambda event:lamp_drag.motion((event.x_root,event.y_root)))
-    lamp_button.bind('<ButtonRelease-1>',lambda event:lamp_drag.release((event.x_root,event.y_root)) and None)
+def material_opacity(name,missing):
+    """Transparency КОМПАСа для материала из базы (1 — непрозрачная). Нет в базе — 1."""
+    key=name.strip().casefold()
+    if key:
+        for row in material_catalog.read()[1]:
+            if 'density' in row and row['name'].strip().casefold()==key:
+                return material_catalog.optical(row)['Transparency']
+    missing.append(name.strip())
+    return 1.
+
+def drop_solid(item,x,y):
+    import kompas_drop
+    try:
+        found=kompas_drop.display_target((x,y))
+        if found is None:return
+        document,part=found
+        missing=[]
+        undo,opacity=kompas_drop.restore_transparency(document,part,lambda name:material_opacity(name,missing))
+        percent=round((1-opacity)*100)
+        result=f'прозрачность {percent}%' if percent else 'непрозрачная'
+        if document.DocumentType==5:
+            result+=' (из файла детали)'
+        elif missing and missing[0]:
+            result+=f' (материала «{missing[0]}» нет в базе)'
+        elif missing:
+            result+=' (материал не назначен)'
+        else:
+            result+=f' ({part.Material})'
+        title=part.Name or 'Деталь'
+        if undo:remember_change(f'{result} → {title}',undo)
+        announce(f'{title}: '+(result if undo else 'уже '+result))
+    except Exception as error:
+        messagebox.showwarning('Прозрачность детали',str(error),parent=w)
+
+def lamp_control(icon,hint,caption,drop,margin):
+    control=header_action('',hint,margin=margin)
+    kit.decorate(control,icon,17)
+    if sys.platform=='win32':
+        from catalog_drag import CatalogDrag
+        drag=CatalogDrag(control,appearance,caption,drop,px(5))
+        control.bind('<ButtonPress-1>',lambda event:drag.start(None,event))
+        control.bind('<B1-Motion>',lambda event:drag.motion((event.x_root,event.y_root)))
+        control.bind('<ButtonRelease-1>',lambda event:drag.release((event.x_root,event.y_root)) and None)
+    return control
+
+# Справа налево: закрашенная (материал), затем пустая (прозрачность).
+solid_button=lamp_control('lamp_on',solid_hint,solid_caption,drop_solid,5)
+lamp_button=lamp_control('lamp',lamp_hint,lamp_caption,drop_lamp,10)
 lamp_button.bind('<Button-3>',lamp_menu)
 lamp_button.bind('<Shift-F10>',lamp_menu)
 

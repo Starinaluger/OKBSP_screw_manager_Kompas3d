@@ -279,9 +279,8 @@ def use(row, insert):
 
 def use_file(p, row, insert, read_only=False, validate=None):
     a = f.app()
-    assembly = a.ActiveDocument
-    if insert:
-        f.require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    assembly = f.active_assembly(a) if insert else None
+    if assembly is not None:
         f.require(not assembly.PathName or Path(assembly.PathName)!=p,'Нельзя вставить сборку саму в себя.')
         from project_files import place
         p=place(a,assembly,p)
@@ -307,6 +306,8 @@ def use_file(p, row, insert, read_only=False, validate=None):
         if not insert:
             doc.Active = True
             return 'Открыт файл '+p.name
+        if assembly is None:
+            return f.export_embodiment(doc,p,m.CurrentEmbodimentIndex)
         assembly.Active = True
         f.require(a.ActiveDocument.Reference==assembly.Reference,'Не удалось активировать сборку.')
         process = f.cast(assembly,'IKompasDocument3D1')

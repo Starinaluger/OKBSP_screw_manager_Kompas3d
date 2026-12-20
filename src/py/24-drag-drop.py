@@ -135,11 +135,20 @@ def drop_standard(item,x,y):
     if target_window==win32gui.GetAncestor(w.winfo_id(),2):return
     kind=drag_kind(item)
     if kind is None:return
+    import folder_drop
+    try:
+        folder=folder_drop.folder_at((x,y))
+    except Exception as error:
+        report(str(error),'error')
+        return
+    if folder is not None:
+        drop_to_folder(item,kind,folder)
+        return
     try:
         application=app()
         main_window=int(application.MainWindowHandle)
         if win32process.GetWindowThreadProcessId(target_window)[1]!=win32process.GetWindowThreadProcessId(main_window)[1]:
-            report('Перетащите '+drag_label(item)+' в окно активной сборки КОМПАСа.')
+            report('Перетащите '+drag_label(item)+' в окно активной сборки КОМПАСа или в папку.')
             return
         document=application.ActiveDocument
         require(document and document.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
@@ -160,7 +169,21 @@ def drop_standard(item,x,y):
                  lambda spec:run(True,dict(spec,target=target,window=target_window)))
 
 
-def quick_size_dialog(selected_family,pair,target,target_window):
+def drop_to_folder(item,kind,folder):
+    """Сохранить выбранное исполнение позиции файлом в папку Проводника или на рабочий стол."""
+    if kind=='family':
+        selected_family=FAMILIES[item]
+        pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
+        quick_size_dialog(selected_family,pair,None,None,export=folder)
+        return
+    entries=drag_entries(item,kind)
+    if not entries:
+        report('Для этой позиции нет доступных типоразмеров.','error')
+        return
+    entry_dialog(drag_label(item)+' → '+folder.name,entries,lambda spec:run(True,dict(spec,export=folder)))
+
+
+def quick_size_dialog(selected_family,pair,target,target_window,export=None):
     dialog=tk.Toplevel(w)
     dialog.withdraw()
     dialog.title(selected_family['name'])
@@ -222,7 +245,7 @@ def quick_size_dialog(selected_family,pair,target,target_window):
         run(True,dict(folder=selected_family['folder'],operation=perform,
                       args=(diameter,length,True,selected_family,pair),
                       name=assembly_name(diameter,length,selected_family,pair),
-                      target=target,window=target_window))
+                      target=target,window=target_window,export=export))
         return 'break'
 
     for control in (*entries,*captions,fields,feedback,dialog):

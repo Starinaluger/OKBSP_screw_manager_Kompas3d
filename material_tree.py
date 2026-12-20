@@ -52,6 +52,7 @@ class MaterialTree:
         self.tree.bind('<space>',lambda e:self.toggle(self.tree.focus()))
         self.tree.bind('<Right>',lambda e:self.expand(True))
         self.tree.bind('<Left>',lambda e:self.expand(False))
+        self.tree.bind('<Double-1>',self.double_click)
         self.tree.bind('<<TreeviewSelect>>',self.selected)
         self.refresh_style()
 
@@ -112,9 +113,17 @@ class MaterialTree:
         return 'break'
 
     def set_open(self,key,state):
-        if state:self.opened.add(key)
-        else:self.opened.discard(key)
+        if state:
+            self.opened.add(key); self.expanded.add(key)
+        else:
+            self.opened.discard(key); self.expanded.discard(key)
         self.render(key,True)
+
+    def double_click(self,event):
+        key=self.tree.identify_row(event.y)
+        if key in self.children:
+            self.set_open(key,key not in self.opened)
+            return 'break'
 
     def press(self,event):
         self.cancel_drag()

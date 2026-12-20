@@ -471,10 +471,9 @@ def use(key, config, values, insert):
         doc.Active=True
         return f'Открыт оригинал · {original.parent.name} / {original.name}'
     f.require(not opened or not opened.Changed,'Сохраните изменения оригинала перед вставкой.')
-    assembly=a.ActiveDocument
-    f.require(assembly and assembly.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+    assembly=f.active_assembly(a)
     if config.get('executions'):
         return lib.use_file(original,execution_row(config,values),True,read_only=True)
     target=variant(a,key,config,values)
-    assembly.Active=True
+    if assembly is not None:assembly.Active=True
     return lib.use_file(target,{'i':None},True,read_only=True,validate=validate_features)
