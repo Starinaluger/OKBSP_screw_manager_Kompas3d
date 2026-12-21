@@ -218,7 +218,10 @@ class MaterialTree:
             self.draw_marker(destination)
             leaving=(self.external is not None and self.external.origin is not None
                      and self.external.outside((event.x_root,event.y_root)))
-            self.tree.configure(cursor='fleur' if destination or leaving else 'no')
+            peer=getattr(self.external,'peer',None) if leaving else None
+            # Над менеджером проекта курсор показывает, примут ли материал.
+            cursor=getattr(peer,'cursor',None) or ('fleur' if destination or leaving else 'no')
+            self.tree.configure(cursor=cursor)
             return 'break'
 
     def drop(self,event):

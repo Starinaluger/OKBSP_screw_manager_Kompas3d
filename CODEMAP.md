@@ -291,6 +291,7 @@
 - [kompas_drop.py](kompas_drop.py)
 - [library.py](library.py)
 - [local_settings.py](local_settings.py)
+- [manager_link.py](manager_link.py)
 - [manager_ui.py](manager_ui.py)
 - [material_catalog.py](material_catalog.py)
 - [material_rtf.py](material_rtf.py)

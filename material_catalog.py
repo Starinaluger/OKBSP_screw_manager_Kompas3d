@@ -443,7 +443,17 @@ def create(ui):
     tree.bind('<Button-3>',menu)
     browser.move=move_to
     from catalog_drag import CatalogDrag
-    browser.external=CatalogDrag(tree,appearance,lambda key:rows[key]['name'],drop_on_part,px(8))
+    from manager_link import ManagerLink
+    def manager_material(key):
+        r=rows[key]
+        try:rho=float(r.get('density') or 0)
+        except (TypeError,ValueError):rho=0
+        return {'name':r['name'],'color':r['color'],'finish':r.get('optics') or None,'rho':rho}
+    def manager_result(text,ok):
+        msg.configure(text=text)
+        if not ok:w.bell()
+    link=ManagerLink(tree,manager_material,lambda text,ok:browser.external.hint(text,ok),manager_result)
+    browser.external=CatalogDrag(tree,appearance,lambda key:rows[key]['name'],drop_on_part,px(8),peer=link)
     title=label(right,'',21,True)
     title.pack(anchor='w',padx=px(20),pady=px(10))
     def field(parent,caption,var):
