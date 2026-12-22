@@ -42,9 +42,11 @@ def placement_settings_dialog(item):
     for field,caption,values in (
         ('section','Раздел спецификации',folder_placement.SECTIONS),
         ('layer','Слой 3D',layer_names),
+        ('color_mode','Цвет · способ задания',(folder_placement.COLOR_BY_LAYER,)),
     ):
         label(dialog,caption,13,True).pack(anchor='w',padx=inset,pady=(px(7),px(3)))
-        box=ttk.Combobox(dialog,width=42,values=(inherit,unchanged,*values))
+        box=ttk.Combobox(dialog,width=42,values=(inherit,unchanged,*values),
+                         state='readonly' if field=='color_mode' else 'normal')
         box.set((current[field] or unchanged) if field in current else inherit)
         box.pack(fill='x',padx=inset)
         options[field]=box

@@ -148,4 +148,4 @@ def undo_key(event):
 undo_header=header_action('↶',undo_change)
 undo_header.configure(state='disabled')
 w.bind('<Control-KeyPress>',undo_key,add='+')
-label(header,('Общая база' if ROOT!=local_settings.APPLICATION else 'Локальная база')+'  ·  3.5.5',12,False,gray).pack(side='right')
+label(header,('Общая база' if ROOT!=local_settings.APPLICATION else 'Локальная база')+'  ·  3.5.7',12,False,gray).pack(side='right')

@@ -15,7 +15,9 @@ SECTIONS = (
     'Документация', 'Комплексы', 'Сборочные единицы', 'Детали',
     'Стандартные изделия', 'Прочие изделия', 'Материалы', 'Комплекты',
 )
-FIELDS = ('section', 'layer')
+COLOR_BY_LAYER = 'По слою'
+USE_COLOR_LAYER = 3  # ksUseColorEnum in the KOMPAS SDK
+FIELDS = ('section', 'layer', 'color_mode')
 CURRENT_INSERT = ContextVar('configured_insert', default=None)
 
 
@@ -147,6 +149,16 @@ def apply_to_part(app, doc, part, settings):
             applied.append('слой «'+layer.Name+'»')
         except Exception as error:
             errors.append(f'Слой — {error}')
+    if settings.get('color_mode') == COLOR_BY_LAYER:
+        try:
+            color = f.cast(part, 'IColorParam7')
+            color.UseColor = USE_COLOR_LAYER
+            part.Update()
+            if color.UseColor != USE_COLOR_LAYER:
+                raise RuntimeError('КОМПАС не подтвердил цвет по слою.')
+            applied.append('цвет по слою')
+        except Exception as error:
+            errors.append(f'Цвет — {error}')
     return applied, errors
 
 
