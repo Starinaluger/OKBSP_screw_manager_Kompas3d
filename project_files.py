@@ -1,6 +1,4 @@
 """Копии крепежа рядом со сборкой, чтобы папка проекта не зависела от общей базы."""
-import filecmp
-import hashlib
 from pathlib import Path
 import shutil
 import uuid
@@ -36,17 +34,13 @@ def place(app,assembly,source):
         return source
     f.require(assembly.PathName,'Сначала сохраните сборку: крепёж копируется в её папку. '
               'Копирование можно отключить в настройках, вкладка «Библиотека».')
+    target=Path(assembly.PathName).parent/FOLDER/relative_path(source)
+    # Крепёж проекта с базой не сравниваем: КОМПАС пересохраняет копии вместе со сборками.
+    if target.is_file():
+        return target
+    f.require(len(str(target))<=MAX_PATH,'Слишком длинный путь для копии крепежа. Сократите путь к папке проекта.')
     opened=f.getdoc(app,source)
     f.require(not opened or not opened.Changed,'Сохраните изменения в файле крепежа перед вставкой.')
-    target=Path(assembly.PathName).parent/FOLDER/relative_path(source)
-    if target.is_file() and not filecmp.cmp(source,target,shallow=False):
-        # Прежнюю копию используют другие сборки проекта, её не трогаем.
-        token=hashlib.sha256(source.read_bytes()).hexdigest()[:8]
-        target=target.with_name(f'{target.stem} {token}{target.suffix}')
-    f.require(len(str(target))<=MAX_PATH,'Слишком длинный путь для копии крепежа. Сократите путь к папке проекта.')
-    if target.is_file() and filecmp.cmp(source,target,shallow=False):
-        return target
-    f.require(not target.exists(),f'Копию крепежа изменили: {target.name}. Переименуйте этот файл и повторите вставку.')
     pending=target.with_name('.'+uuid.uuid4().hex[:8]+'.tmp')
     try:
         target.parent.mkdir(parents=True,exist_ok=True)
