@@ -183,6 +183,36 @@ def selected(document,pointed=False):
     return seats[0]
 
 
+def suggested(document,family,specs):
+    """(размер по выделенному отверстию, грани для посадки). None — не выделено или не подобрано."""
+    hole=faces=None
+    try:
+        pointed=bool(family.get('setPoint'))
+        faces=selected(document,pointed)
+        found=[]
+        if pointed:
+            # Установочный винт: длина от упора до края отверстия.
+            for one in faces.every:
+                room=stop_room(document,one) if one.hole is not None else None
+                if room is not None:found.append(hole_size.suggest_set(hole_size.measure(one.hole),*room,specs))
+            if not found:faces=None
+        else:
+            for one in faces.every:
+                holes=[hole_size.measure(face) for face in one.holes]
+                more=[hole_size.measure(face) for face in steps(one.holes)]
+                if family.get('countersunk') and one.cone is not None and holes:
+                    # Длина потайного винта считается вместе с головкой.
+                    largest=max([*holes,*more],key=lambda item:item.diameter)
+                    largest.depth+=one.cone.GetConeParam()[1]
+                found.append(hole_size.suggest(holes,specs,more))
+        # Для разных отверстий: меньший диаметр и длина, которая подходит всем.
+        hole=min(filter(None,found),key=lambda item:(item.d,item.length),default=None)
+    except Exception:
+        # Подсказка необязательна: без неё размеры вводят вручную.
+        pass
+    return hole,faces if faces is not None and faces.ready else None
+
+
 def mouth_plane(planes,shape,hole,top):
     """Из выделенных плоскостей та, на которую выходит отверстие."""
     size=hole_size.cylinder(hole)
@@ -205,6 +235,40 @@ def neighbour(face,accept):
         if accept(other):
             return other
     return None
+
+
+def steps(holes):
+    """Ступени тех же отверстий: соосные цилиндры за уступами и фасками той же детали."""
+    result=[]
+    for start in holes:
+        line=revolved(start)
+        # Большая плоскость — наружная: за ней чужие отверстия, их не перебираем.
+        limit=math.pi*(3*start.Radius)**2
+        seen={face_key(start)}
+        queue=[start]
+        while queue:
+            for item in hole_size.sequence(queue.pop().ConnectedFaces):
+                face=f.cast(item,'IFace')
+                inner=(face.IsCylinder or face.IsCone) and not face.NormalOrientation
+                if not (inner or face.IsPlanar) or face.IsPlanar and face.GetArea(1)>limit:
+                    continue
+                key=face_key(face)
+                if key in seen:
+                    continue
+                seen.add(key)
+                if inner and not same_line(line,revolved(face)):
+                    continue
+                if face.IsPlanar and abs(dot(plane(face)[1],line.axis))<.9999:
+                    continue
+                queue.append(face)
+                if face.IsCylinder:
+                    result.append(face)
+    return result
+
+
+def face_key(face):
+    """КОМПАС отдаёт одну грань разными объектами: узнаём её по габариту."""
+    return bool(face.IsCylinder),bool(face.IsCone),*(round(value,4) for value in face.MathSurface.GetGabarit()[1:])
 
 
 def face_plane(seat,top,axis):

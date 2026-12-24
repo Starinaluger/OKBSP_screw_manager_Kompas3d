@@ -193,5 +193,6 @@ def draw_browser_tabs():
     plus=button(navigation,'+',new_browser_tab)
     plus.configure(font=('Segoe UI Symbol',-px(17)),padx=px(10),pady=0,
                    state='normal' if len(browser_tabs)<MAX_TABS else 'disabled')
+    Tooltip(plus,appearance,'Новая вкладка')
     plus.grid(row=0,column=len(browser_tabs),sticky='w')
     fit_tab_title()

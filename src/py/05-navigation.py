@@ -43,6 +43,7 @@ for col,key in enumerate(workspace_titles):
     else:mode_bar.columnconfigure(col,weight=1,uniform='modes')
     control.grid(row=0,column=col,sticky='nsew',padx=1,pady=1)
     mode_buttons[key]=control
+    if star:Tooltip(control,appearance,'Избранное')
 
 def paint_modes():
     for key,control in mode_buttons.items():
@@ -69,6 +70,7 @@ tab_search_entry.bind('<FocusOut>',lambda event:w.after_idle(search_placeholder)
 search_clear=button(search_bar,'×',lambda:tab_search.set(''))
 search_clear.configure(padx=px(6),pady=px(1))
 search_clear.grid(row=0,column=1,sticky='nsew',padx=(px(4),0))
+Tooltip(search_clear,appearance,'Очистить поиск')
 tab_search.trace_add('write',lambda *args:schedule_tab_search())
 
 def mark_navigation(in_selection):

@@ -18,6 +18,7 @@ import folder_placement
 import component_names
 import personal_dialog
 import hardware_preview
+import screw_preview
 import viewport
 from tkinter import filedialog, simpledialog
 import threading

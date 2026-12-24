@@ -1,3 +1,7 @@
+def seat_tip(fam):
+    where='упор и отверстие' if fam.get('setPoint') else 'плоскость и отверстие'
+    return f'Выделите в КОМПАСе {where} — винт сядет сам. Без выделения место укажете щелчком'
+
 def choose(diam,length):
     global d,l
     d=diam
@@ -10,7 +14,7 @@ def choose(diam,length):
     diameter_strip.show(sorted(specs),d)
     length_strip.show(lengths,l)
     update_catalog_material()
-    report('Выберите винт и укажите точку в сборке мышью')
+    report(seat_tip(family))
     draw(d,l)
 def size_menu(event,values,current,format_value,choose_value):
     if not values:return 'break'

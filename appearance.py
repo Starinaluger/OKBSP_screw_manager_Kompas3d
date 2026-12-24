@@ -102,6 +102,21 @@ for slug,(caption,night,base,panel,shade,border,ink,muted,accent,root,branch,dee
         accent_hover=root if not night else ink,on_accent=base if night else '#ffffff',
         selected=selection,selected_text=ink,note=PALETTES['dark']['note'] if key=='dark_pm_graphite' else deep,focus=accent,scroll=border,
         drawing=panel,dim=accent,axis=muted,edge=ink,disabled=muted)
+# Полные палитры: у каждой свои цвета чертежа. Порядок цветов — в FULL_KEYS.
+FULL_KEYS='window surface header line text muted subtle hover accent accent_hover on_accent selected selected_text note focus error disabled scroll drawing edge dim axis rim face head shaft socket'.split()
+FULL_THEMES={
+    'dark_pm_blueprint':('Синька','151f2b 1e2835 1a2430 404b5a dee7f4 a9b9cd 293441 353f4d a1c2df b8d1e8 091b31 2e4358 deedfe 233144 a1c2df eeb59c a9b9cd 5c6776 1a2430 c7d2df a1c2df a9b9cd 7b8895 596571 6a7683 505c69 18232d'),
+    'dark_pm_bluing':('Воронёная сталь','16171a 1e2023 191b1e 3f4145 e4e6eb aeb1b7 282a2e 343539 d2ba91 ddcbac 251801 40382a f4ead8 26282e d2ba91 eaaca1 aeb1b7 5a5c60 1a1b1f cdd1d9 d2ba91 aeb1b7 7c8088 575b62 6e7279 4f5359 111419'),
+    'dark_pm_moss':('Мох','161815 1f211d 1a1c19 3f423e e4e7e3 afb2ad 292b27 343633 aec39a c1d1b2 131f04 343c2d e4efdc 262a24 aec39a e9ae9b afb2ad 5a5d59 1a1c19 ced2cc aec39a afb2ad 7e827c 585c57 6f736d 50544e 121510'),
+    'dark_pm_heather':('Вереск','1b1719 241f22 201b1d 464043 ebe4e7 b6aeb3 2f2a2c 3a3538 d5aebf dfc1ce 2b101e 46353d fbe4ee 2f272b d5aebf ebb896 b6aeb3 625c5f 201b1d d6ced3 d5aebf b6aeb3 857e82 5f595d 766f73 575054 171215'),
+    'light_pm_ink':('Тушь','dfdfdf f0f0f0 e6e6e6 c4c4c4 292929 555555 e3e3e3 d6d6d6 3d3d3d 292929 ffffff cccccc 262626 e6e6e6 3d3d3d 8e3f34 555555 9e9e9e f0f0f0 2e2e2e 3d3d3d 555555 bebebe dedede c4c4c4 d7d7d7 3d3d3d'),
+    'light_pm_olive':('Олива','dbdbd4 edeee6 e2e3db bfc0b9 292924 45463e dfe0d8 d1d2cb 53593a 3d4325 ffffff cbcfb9 262817 e3e4d9 53593a 874033 45463e 9a9a94 edeee6 2d2e29 53593a 45463e bdbfb7 dddfd7 c4c5be d7d8d1 3d3e38'),
+    'light_pm_aluminium':('Алюминий','c6c9cd d7dbde ced1d5 a8abae 26292c 424549 cbced1 bbbec1 3b5367 263d51 ffffff aebfcd 1b2833 ccd2d7 3b5367 81332c 424549 83878a d7dbde 292f33 3b5367 424549 9ea6ab b7bfc5 a4acb2 b4bcc2 383e43'),
+    'light_pm_cranberry':('Брусника','e3dcdc f3eded e9e3e3 c7c1c1 2c2828 494343 e6dfe0 d9d2d3 73474c 5c3137 ffffff dec7c9 322123 ece2e2 73474c 7e4921 494343 a19b9b f3eded 322c2d 73474c 494343 c3bcbc e3dcdd c9c2c3 ddd5d6 413b3c'),
+}
+for key,(caption,colors) in FULL_THEMES.items():
+    PROJECT_THEMES[key]=caption
+    PALETTES[key]=dict(zip(FULL_KEYS,('#'+color for color in colors.split())))
 THEME_NAMES={**PROJECT_THEMES,**THEME_NAMES}
 
 def mix_color(base, overlay, opacity):
@@ -291,7 +306,7 @@ class Appearance:
                   lightcolor=[('active',p['line'])],darkcolor=[('active',p['line'])])
         style.configure('TNotebook',background=p['window'],bordercolor=p['line'])
         style.configure('TNotebook.Tab',background=p['subtle'],foreground=p['text'],padding=(12,6))
-        style.map('TNotebook.Tab',background=[('selected',p['selected']),('active',p['hover'])],
+        style.map('TNotebook.Tab',padding=[('selected',(12,9))],background=[('selected',p['selected']),('active',p['hover'])],
                   foreground=[('selected',p['selected_text'])],lightcolor=[('selected',p['line'])])
         for name in ('TCheckbutton','TRadiobutton'):
             style.configure(name,background=p['surface'],foreground=p['text'],

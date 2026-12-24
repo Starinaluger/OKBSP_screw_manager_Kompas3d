@@ -64,6 +64,9 @@ def hardware_candidates():
         if selected:matches[folder]=selected
     return matches
 
+def pick_tip():
+    return 'Выберите головку, выделите в КОМПАСе плоскость и отверстие — программа предложит размер' if pick_kind=='screw' else ''
+
 def set_pick_kind(kind):
     global pick_kind
     if kind==pick_kind:return
@@ -71,6 +74,7 @@ def set_pick_kind(kind):
     pick_heading.configure(text={'screw':'Подбор винта','nut':'Подбор гайки','washer':'Подбор шайбы'}[kind])
     for key,tab in pick_tabs.items():
         button_style(tab,'selected' if key==kind else 'normal')
+    report(pick_tip())
     layout_pick_controls()
     material_values={'screw':('A4','A2'),'nut':('A4',),'washer':('12Х18Н10Т','30Х13')}
     pick_material_box.configure(values=('Любой',)+material_values[kind])
@@ -209,7 +213,7 @@ def selection_mode():
     for key,tab in pick_tabs.items():button_style(tab,'selected' if key==pick_kind else 'normal')
     for frame in (custom,empty,main,own_panel,hardware_panel,gallery):frame.grid_remove()
     selection_panel.grid(row=0,column=0,sticky='nsew')
-    status.configure(text='')
+    report(pick_tip())
     update_selection()
 
 def catalog_mode():

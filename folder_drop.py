@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 
 import pythoncom
+import kompas_link   # раньше win32com.client: задаёт папку его кэша
 import win32com.client
 import win32gui
 from win32com.shell import shell, shellcon

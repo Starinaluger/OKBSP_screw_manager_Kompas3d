@@ -89,7 +89,7 @@ def resize_content(event=None):
         actions.pack_configure(pady=(0,px(8) if compact else inset))
     for name in (title,hardware_title,pick_title):
         name.pack_configure(pady=(px(4),px(3)) if compact else (px(9),px(6)))
-    preview_adjustment=remaining_height+px(60) if compact else remaining_height if remaining_height<0 else remaining_height//2
+    preview_adjustment=remaining_height+px(48) if compact else remaining_height if remaining_height<0 else remaining_height//2
     bonus=max(0,min(px(18),content.winfo_height()-px(575)-max(0,font_space)//3))
     preview_height=min(px(264),max(px(125),px(164)+preview_adjustment)+bonus)
     for canvas in (cv,custom_canvas):

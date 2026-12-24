@@ -122,6 +122,7 @@ for widget,canvas in ((title,cv),(hardware_title,hardware_canvas),(pick_title,pi
     gear=button(widget.master,'⚙',edit_standard_name)
     gear.configure(font=('Segoe UI Symbol',-px(15)),padx=px(2),pady=0)
     button_style(gear,'quiet')
+    Tooltip(gear,appearance,'Настроить наименование')
     gear.place(in_=widget,relx=1,rely=.5,x=px(3),anchor='w',width=px(24),height=px(23))
     widget.gear=gear
 

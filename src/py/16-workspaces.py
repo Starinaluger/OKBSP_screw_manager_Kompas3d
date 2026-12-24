@@ -33,7 +33,8 @@ def switch_workspace(target,tab=None,*,destination=None):
             update_pick_grades()
             for page in (custom,empty,main,own_panel,hardware_panel,gallery):page.grid_remove()
             selection_panel.grid(row=0,column=0,sticky='nsew')
-            status.configure(text='')
+            for key,tab in pick_tabs.items():button_style(tab,'selected' if key==pick_kind else 'normal')
+            report(pick_tip())
         else:
             selection_panel.grid_remove()
         reload_tree(state.get('node'))

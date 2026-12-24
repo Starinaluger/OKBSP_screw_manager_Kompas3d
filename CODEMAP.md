@@ -2,14 +2,14 @@
 
 Точки входа — `client.pyw` и `okbsp_desktop.py`. Оба запускают одни и те же блоки по порядку номеров в общем пространстве имён.
 
-Проверка — `python bundle.py`. Сборка — `python -m PyInstaller OKBSP.spec`. Обновление карты — `python codemap.py`.
+Проверка — `python bundle.py`. Сборка — `python -m PyInstaller OKBSP.spec` (прежнее окно) или `OKBSP-HTML.spec` (окно на HTML). Обновление карты — `python codemap.py`.
 
 ## Блоки клиента
 
 ### [01-startup](src/py/01-startup.py)
 
-- [px](src/py/01-startup.py#L59)
-- [font](src/py/01-startup.py#L60)
+- [px](src/py/01-startup.py#L60)
+- [font](src/py/01-startup.py#L61)
 
 ### [02-widgets](src/py/02-widgets.py)
 
@@ -23,10 +23,10 @@
 
 ### [03-header](src/py/03-header.py)
 
-- [change_section](src/py/03-header.py#L11)
-- [paint_sections](src/py/03-header.py#L29)
-- [header_action](src/py/03-header.py#L45)
-- [toggle_pin](src/py/03-header.py#L60)
+- [change_section](src/py/03-header.py#L12)
+- [paint_sections](src/py/03-header.py#L30)
+- [header_action](src/py/03-header.py#L46)
+- [toggle_pin](src/py/03-header.py#L62)
 
 ### [04-transparency-undo](src/py/04-transparency-undo.py)
 
@@ -42,17 +42,17 @@
 - [material_opacity](src/py/04-transparency-undo.py#L55)
 - [drop_solid](src/py/04-transparency-undo.py#L65)
 - [lamp_control](src/py/04-transparency-undo.py#L89)
-- [announce](src/py/04-transparency-undo.py#L108)
-- [remember_change](src/py/04-transparency-undo.py#L112)
-- [refresh_undo](src/py/04-transparency-undo.py#L117)
-- [undo_change](src/py/04-transparency-undo.py#L121)
-- [undo_key](src/py/04-transparency-undo.py#L141)
+- [announce](src/py/04-transparency-undo.py#L110)
+- [remember_change](src/py/04-transparency-undo.py#L114)
+- [refresh_undo](src/py/04-transparency-undo.py#L119)
+- [undo_change](src/py/04-transparency-undo.py#L123)
+- [undo_key](src/py/04-transparency-undo.py#L143)
 
 ### [05-navigation](src/py/05-navigation.py)
 
 - [choose_mode](src/py/05-navigation.py#L34)
-- [paint_modes](src/py/05-navigation.py#L47)
-- [mark_navigation](src/py/05-navigation.py#L74)
+- [paint_modes](src/py/05-navigation.py#L48)
+- [mark_navigation](src/py/05-navigation.py#L76)
 
 ### [06-tabs](src/py/06-tabs.py)
 
@@ -94,19 +94,20 @@
 
 - [family_drive](src/py/09-screw-preview.py#L1)
 - [draw](src/py/09-screw-preview.py#L5)
-- [section](src/py/09-screw-preview.py#L187)
-- [family_caption](src/py/09-screw-preview.py#L192)
-- [original_caption](src/py/09-screw-preview.py#L198)
-- [caption_id](src/py/09-screw-preview.py#L217)
-- [card_detail](src/py/09-screw-preview.py#L224)
-- [visible_caption](src/py/09-screw-preview.py#L227)
-- [mass_standard](src/py/09-screw-preview.py#L230)
+- [section](src/py/09-screw-preview.py#L12)
+- [family_caption](src/py/09-screw-preview.py#L17)
+- [original_caption](src/py/09-screw-preview.py#L23)
+- [caption_id](src/py/09-screw-preview.py#L42)
+- [card_detail](src/py/09-screw-preview.py#L49)
+- [visible_caption](src/py/09-screw-preview.py#L52)
+- [mass_standard](src/py/09-screw-preview.py#L55)
 
 ### [10-sizes](src/py/10-sizes.py)
 
-- [choose](src/py/10-sizes.py#L1)
-- [size_menu](src/py/10-sizes.py#L15)
-- [SizeStrip](src/py/10-sizes.py#L38)
+- [seat_tip](src/py/10-sizes.py#L1)
+- [choose](src/py/10-sizes.py#L5)
+- [size_menu](src/py/10-sizes.py#L19)
+- [SizeStrip](src/py/10-sizes.py#L42)
 
 ### [11-materials](src/py/11-materials.py)
 
@@ -115,8 +116,8 @@
 - [update_catalog_material](src/py/11-materials.py#L22)
 - [refresh_material_choices](src/py/11-materials.py#L39)
 - [choose_shared_material](src/py/11-materials.py#L51)
-- [display_name](src/py/11-materials.py#L115)
-- [assembly_name](src/py/11-materials.py#L118)
+- [display_name](src/py/11-materials.py#L117)
+- [assembly_name](src/py/11-materials.py#L120)
 
 ### [12-placement](src/py/12-placement.py)
 
@@ -144,11 +145,11 @@
 
 ### [14-picker](src/py/14-picker.py)
 
-- [open_pick_menu](src/py/14-picker.py#L24)
-- [FilterWheel](src/py/14-picker.py#L34)
-- [layout_pick_controls](src/py/14-picker.py#L106)
-- [update_pick_grades](src/py/14-picker.py#L124)
-- [matching_materials](src/py/14-picker.py#L135)
+- [open_pick_menu](src/py/14-picker.py#L26)
+- [FilterWheel](src/py/14-picker.py#L36)
+- [layout_pick_controls](src/py/14-picker.py#L108)
+- [update_pick_grades](src/py/14-picker.py#L126)
+- [matching_materials](src/py/14-picker.py#L137)
 
 ### [15-matching](src/py/15-matching.py)
 
@@ -158,31 +159,32 @@
 - [matches_family](src/py/15-matching.py#L25)
 - [schematic_preview](src/py/15-matching.py#L28)
 - [hardware_candidates](src/py/15-matching.py#L43)
-- [set_pick_kind](src/py/15-matching.py#L67)
-- [pick_matches](src/py/15-matching.py#L93)
-- [cancel_pick](src/py/15-matching.py#L106)
-- [invalidate_pick](src/py/15-matching.py#L112)
-- [finish_pick](src/py/15-matching.py#L120)
-- [can_pick_by_head](src/py/15-matching.py#L127)
-- [refresh_pick_preview](src/py/15-matching.py#L131)
-- [update_selection](src/py/15-matching.py#L183)
-- [reset_selection](src/py/15-matching.py#L192)
-- [selection_mode](src/py/15-matching.py#L205)
-- [catalog_mode](src/py/15-matching.py#L215)
+- [pick_tip](src/py/15-matching.py#L67)
+- [set_pick_kind](src/py/15-matching.py#L70)
+- [pick_matches](src/py/15-matching.py#L97)
+- [cancel_pick](src/py/15-matching.py#L110)
+- [invalidate_pick](src/py/15-matching.py#L116)
+- [finish_pick](src/py/15-matching.py#L124)
+- [can_pick_by_head](src/py/15-matching.py#L131)
+- [refresh_pick_preview](src/py/15-matching.py#L135)
+- [update_selection](src/py/15-matching.py#L187)
+- [reset_selection](src/py/15-matching.py#L196)
+- [selection_mode](src/py/15-matching.py#L209)
+- [catalog_mode](src/py/15-matching.py#L219)
 
 ### [16-workspaces](src/py/16-workspaces.py)
 
 - [switch_workspace](src/py/16-workspaces.py#L1)
-- [open_picked_standard](src/py/16-workspaces.py#L56)
-- [activate_browser_tab](src/py/16-workspaces.py#L83)
-- [new_browser_tab](src/py/16-workspaces.py#L87)
-- [close_browser_tab](src/py/16-workspaces.py#L98)
-- [close_active_browser_tab](src/py/16-workspaces.py#L113)
-- [search_placeholder](src/py/16-workspaces.py#L118)
-- [schedule_tab_search](src/py/16-workspaces.py#L126)
-- [apply_tab_search](src/py/16-workspaces.py#L137)
-- [focus_tab_search](src/py/16-workspaces.py#L153)
-- [screw_folder](src/py/16-workspaces.py#L156)
+- [open_picked_standard](src/py/16-workspaces.py#L57)
+- [activate_browser_tab](src/py/16-workspaces.py#L84)
+- [new_browser_tab](src/py/16-workspaces.py#L88)
+- [close_browser_tab](src/py/16-workspaces.py#L99)
+- [close_active_browser_tab](src/py/16-workspaces.py#L114)
+- [search_placeholder](src/py/16-workspaces.py#L119)
+- [schedule_tab_search](src/py/16-workspaces.py#L127)
+- [apply_tab_search](src/py/16-workspaces.py#L138)
+- [focus_tab_search](src/py/16-workspaces.py#L154)
+- [screw_folder](src/py/16-workspaces.py#L157)
 
 ### [17-custom-card](src/py/17-custom-card.py)
 
@@ -270,10 +272,10 @@
 - [drop_standard](src/py/24-drag-drop.py#L128)
 - [drop_to_folder](src/py/24-drag-drop.py#L178)
 - [selected_hole](src/py/24-drag-drop.py#L192)
-- [insert_picked](src/py/24-drag-drop.py#L224)
-- [insert_family](src/py/24-drag-drop.py#L240)
-- [insert_size](src/py/24-drag-drop.py#L263)
-- [quick_size_dialog](src/py/24-drag-drop.py#L270)
+- [insert_picked](src/py/24-drag-drop.py#L198)
+- [insert_family](src/py/24-drag-drop.py#L214)
+- [insert_size](src/py/24-drag-drop.py#L237)
+- [quick_size_dialog](src/py/24-drag-drop.py#L244)
 
 ### [25-run](src/py/25-run.py)
 
@@ -295,6 +297,7 @@
 - [hardware_preview.py](hardware_preview.py)
 - [hole_size.py](hole_size.py)
 - [kompas_drop.py](kompas_drop.py)
+- [kompas_link.py](kompas_link.py)
 - [library.py](library.py)
 - [local_settings.py](local_settings.py)
 - [manager_link.py](manager_link.py)
@@ -313,10 +316,35 @@
 - [popup.py](popup.py)
 - [preview_cache.py](preview_cache.py)
 - [project_files.py](project_files.py)
+- [screw_preview.py](screw_preview.py)
 - [search_focus.py](search_focus.py)
 - [seat.py](seat.py)
 - [settings_dialog.py](settings_dialog.py)
 - [standard_captions.py](standard_captions.py)
+- [tooltip.py](tooltip.py)
 - [tree_preferences.py](tree_preferences.py)
 - [tree_scroll.py](tree_scroll.py)
 - [viewport.py](viewport.py)
+
+## Окно на HTML
+
+Точка входа — `web/web_app.py` (`run-html.cmd`). Что перенесено — [ПЕРЕНОС.md](web/ПЕРЕНОС.md).
+
+- [web_app.py](web/web_app.py) — Менеджер крепежа ОКБСП с окном на HTML.
+- [web_ask.py](web/web_ask.py) — Окна у курсора: размер винта и выбор исполнения.
+- [web_data.py](web/web_data.py) — Каталог, подписи, подсказки и личные настройки для страницы. КОМПАС здесь не нужен.
+- [web_desktop.py](web/web_desktop.py) — Всё, что страница не умеет сама: окно Edge, перетаскивание наружу, выбор файлов, тема.
+- [web_kompas.py](web/web_kompas.py) — Команды КОМПАСа для страницы. Все выполняются в одном потоке, по очереди.
+- [web_materials.py](web/web_materials.py) — Общая база материалов для страницы: дерево, поиск и правка записей.
+- [web_svg.py](web/web_svg.py) — Холст, который вместо окна пишет SVG.
+- [cards.js](web/page/cards.js) — Карточки каталога. Карточка строится один раз, при смене размера меняются только нужные части.
+- [catalog.js](web/page/catalog.js) — Каталог: вкладки, дерево, поиск, порядок и цвета. Состояние вкладок хранится в прежнем виде.
+- [core.js](web/page/core.js) — Общее: запросы к Python, сообщения, меню, подсказки, окна.
+- [dialogs.js](web/page/dialogs.js) — Окна поверх страницы.
+- [index.html](web/page/index.html)
+- [main.js](web/page/main.js) — Запуск, слежение за общей базой, клавиши.
+- [materials.js](web/page/materials.js) — База материалов: 20 тысяч записей. Страница держит только названия, подробности спрашивает.
+- [pick.js](web/page/pick.js) — Подбор по параметрам. Фильтры хранятся теми же словами, что у прежнего окна.
+- [settings.js](web/page/settings.js) — Тема, масштаб, лампочки и окно настроек.
+- [style.css](web/page/style.css)
+- [tree.js](web/page/tree.js) — Дерево рисует только видимые строки: 20 тысяч материалов листаются так же, как 40 папок.

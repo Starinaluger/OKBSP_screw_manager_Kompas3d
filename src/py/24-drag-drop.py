@@ -191,34 +191,8 @@ def drop_to_folder(item,kind,folder):
 
 def selected_hole(document,selected_family,specs=None):
     """(размер по выделенному отверстию, грани для посадки). None — не выделено или не подобрано."""
-    import hole_size
     import seat
-    hole=faces=None
-    try:
-        pointed=bool(selected_family.get('setPoint'))
-        faces=seat.selected(document,pointed)
-        specs=specs or ROWS[selected_family['folder']]
-        found=[]
-        if pointed:
-            # Установочный винт: длина от упора до края отверстия.
-            for one in faces.every:
-                room=seat.stop_room(document,one) if one.hole is not None else None
-                if room is not None:found.append(hole_size.suggest_set(hole_size.measure(one.hole),*room,specs))
-            if not found:faces=None
-        else:
-            for one in faces.every:
-                holes=[hole_size.measure(face) for face in one.holes]
-                if selected_family.get('countersunk') and one.cone is not None and holes:
-                    # Длина потайного винта считается вместе с головкой.
-                    largest=max(holes,key=lambda item:item.diameter)
-                    largest.depth+=one.cone.GetConeParam()[1]
-                found.append(hole_size.suggest(holes,specs))
-        # Для разных отверстий: меньший диаметр и длина, которая подходит всем.
-        hole=min(filter(None,found),key=lambda item:(item.d,item.length),default=None)
-    except Exception:
-        # Подсказка необязательна: без неё размеры вводят вручную.
-        pass
-    return hole,faces if faces is not None and faces.ready else None
+    return seat.suggested(document,selected_family,specs or ROWS[selected_family['folder']])
 
 
 def insert_picked():
@@ -286,17 +260,26 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole
         field.grid(row=1,column=column,sticky='ew',padx=(0,px(10)))
         entries.append(field)
         captions.append(text)
-    feedback=label(dialog,'ЛКМ / Tab — поле    Enter / пробел — вставить',12,False,gray,anchor='w')
-    feedback.pack(fill='x',padx=inset,pady=(0,inset))
+    # Подсказка о размере, ниже замечание: его видно отдельно от остального текста.
+    lines=[hole.note] if hole is not None else []
+    if export is not None:lines.append('Файл сохранится в папку «'+export.name+'»')
+    elif seat_faces is None:lines.append('Место укажете щелчком в сборке')
+    elif seat_faces.others:lines.append(f'Винты сядут во все отверстия: {len(seat_faces.every)}')
+    else:lines.append('Винт сядет по выделенным граням')
+    label(dialog,'\n'.join(lines),12,False,gray,anchor='w',justify='left').pack(fill='x',padx=inset)
+    feedback=label(dialog,hole.warning if hole is not None else '',13,True,'error',anchor='w')
+    feedback.pack(fill='x',padx=inset,pady=(px(4),0))
+    actions=frame(dialog)
+    actions.pack(fill='x',padx=inset,pady=(px(8),inset))
+    # Фокус остаётся в полях: Tab переключает их, Enter и пробел вставляют.
+    confirm=button(actions,'Сохранить файл' if export is not None else 'Вставить',lambda:accept(),True)
+    cancel=button(actions,'Отмена',dialog.destroy)
+    for control in (confirm,cancel):control.configure(takefocus=False)
+    cancel.pack(side='left',padx=(0,px(8)))
+    confirm.pack(side='right',fill='x',expand=True)
     if hole is not None:
         entries[0].insert(0,f'{hole.d:g}'.replace('.',','))
         entries[1].insert(0,f'{hole.length:g}'.replace('.',','))
-    if hole is not None or seat_faces is not None:
-        lines=[hole.note] if hole is not None else []
-        if hole is not None and hole.warning:lines.append(hole.warning)
-        lines.append('Enter / пробел — '+('вставить щелчком' if seat_faces is None else 'вставить по выделенным граням' if not seat_faces.others
-                                           else f'вставить во все отверстия: {len(seat_faces.every)}'))
-        feedback.configure(text='\n'.join(lines),justify='left')
 
     def focus(index):
         entries[index].focus_set()
@@ -307,6 +290,7 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole
     active_index=0
     def cycle(event=None):
         nonlocal active_index
+        if event is not None and event.widget in (confirm,cancel):return
         active_index=1-active_index
         focus(active_index)
         return 'break'
@@ -331,7 +315,6 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole
                 active_index=index
                 message='Укажите диаметр из каталога.' if index==0 else f'Для М{diameter:g} такой длины нет.'
                 feedback.configure(text=message)
-                appearance.paint(feedback,fg='error')
                 focus(index)
                 return 'break'
         dialog.destroy()

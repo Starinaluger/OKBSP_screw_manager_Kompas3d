@@ -2,9 +2,10 @@ from pathlib import Path
 import json, os, sys, shutil, uuid, math, re
 import contextvars
 from contextlib import contextmanager
-from win32com.client import CastTo as cast, gencache, GetActiveObject
 
 import local_settings
+import kompas_link   # раньше win32com.client: задаёт папку его кэша
+from win32com.client import CastTo as cast
 
 ROOT=local_settings.root()
 CFG=json.loads((ROOT/'База данных'/'Каталог.json').read_text(encoding='utf-8-sig'))
@@ -24,10 +25,7 @@ def name(d,l,family=FAMILY):
 def path(d):
     return ROOT/FILES[d]['path']
 def app():
-    try:
-        return gencache.EnsureDispatch(GetActiveObject('Kompas.Application.7'))
-    except Exception as e:
-        raise RuntimeError('Запустите КОМПАС-3D v23 и повторите действие.') from e
+    return kompas_link.connect()
 def require(ok,msg):
     if not ok: raise RuntimeError(msg)
 

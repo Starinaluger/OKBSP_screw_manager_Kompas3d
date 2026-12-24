@@ -1,9 +1,11 @@
 selection_panel=frame(content)
 pick_header=panel(selection_panel)
 pick_heading=CopyableHeading(pick_header,'Подбор винта',21,True,role='heading')
-pick_heading.pack(side='left',padx=inset,pady=px(10))
 pick_types=frame(pick_header)
-pick_types.pack(side='right',padx=inset)
+pick_types.pack(side='right',padx=(px(8),inset))
+# Заголовок занимает остаток строки, чтобы не вытеснять переключатель.
+pick_heading.configure(width=1)
+pick_heading.pack(side='left',fill='x',expand=True,padx=(inset,0),pady=px(10))
 pick_tabs={}
 for key,text in (('screw','Винт'),('nut','Гайка'),('washer','Шайба')):
     tab=button(pick_types,text,lambda kind=key:set_pick_kind(kind))

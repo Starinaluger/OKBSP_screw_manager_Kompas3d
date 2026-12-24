@@ -44,21 +44,32 @@ def number(value,digits=2):
     return f'{value:.{digits}f}'.rstrip('0').rstrip('.').replace('.',',')
 
 
-def suggest(holes,specs):
+def suggest(holes,specs,more=()):
     """Размер винта по отверстиям или None.
 
     Для сквозного и резьбового отверстий под один винт глубины складываются.
     Одинаковые отверстия считаются за одно. До дна глухого остаётся BOTTOM мм.
+    more — невыделенные ступени того же отверстия: добавляют глубину и дно.
     """
     if not holes:
         return None
     smallest=min(holes,key=lambda hole:hole.diameter)
     error,d=min((mismatch(smallest.diameter,d,row['pitchMm'])[0],d) for d,row in specs.items())
+    # ⌀3,4 — и проход под М3, и резьба М4. Решает резьба на следующей ступени.
+    pairs=[]
+    for size,row in specs.items():
+        gap,thread=mismatch(smallest.diameter,size,row['pitchMm'])
+        for hole in more:
+            rest,threaded=mismatch(hole.diameter,size,row['pitchMm'])
+            if hole.diameter<smallest.diameter and max(gap,rest)<=TOLERANCE and threaded and not thread:
+                pairs.append((gap+rest,size,gap))
+    if pairs:
+        _,d,error=min(pairs)
     if error>TOLERANCE:
         return None
     pitch=specs[d]['pitchMm']
     unique={}
-    for hole in holes:
+    for hole in (*holes,*more):
         if mismatch(hole.diameter,d,pitch)[0]<=TOLERANCE:
             key=round(hole.diameter,2)
             if key not in unique or hole.depth>unique[key].depth:

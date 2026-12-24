@@ -86,8 +86,8 @@ def drop_solid(item,x,y):
     except Exception as error:
         messagebox.showwarning('Прозрачность детали',str(error),parent=w)
 
-def lamp_control(icon,hint,caption,drop,margin):
-    control=header_action('',hint,margin=margin)
+def lamp_control(icon,hint,caption,drop,tip,margin):
+    control=header_action('',hint,tip,margin=margin)
     kit.decorate(control,icon,17)
     if sys.platform=='win32':
         from catalog_drag import CatalogDrag
@@ -98,8 +98,10 @@ def lamp_control(icon,hint,caption,drop,margin):
     return control
 
 # Справа налево: закрашенная (материал), затем пустая (прозрачность).
-solid_button=lamp_control('lamp_on',solid_hint,solid_caption,drop_solid,5)
-lamp_button=lamp_control('lamp',lamp_hint,lamp_caption,drop_lamp,10)
+solid_button=lamp_control('lamp_on',solid_hint,solid_caption,drop_solid,
+                          'Вернуть прозрачность материала\nПеретащите лампочку на деталь в КОМПАСе',5)
+lamp_button=lamp_control('lamp',lamp_hint,lamp_caption,drop_lamp,
+                         lambda:f'Сделать деталь прозрачной на {lamp_percent()}%\nПеретащите лампочку на деталь в КОМПАСе\nПравая кнопка — выбрать процент',10)
 lamp_button.bind('<Button-3>',lamp_menu)
 lamp_button.bind('<Shift-F10>',lamp_menu)
 
@@ -145,7 +147,8 @@ def undo_key(event):
     undo_change()
     return 'break'
 
-undo_header=header_action('↶',undo_change)
+undo_header=header_action('↶',undo_change,lambda:'Отменить: '+changes[-1][0] if changes else
+                          'Отмена материала и прозрачности\nПока отменять нечего')
 undo_header.configure(state='disabled')
 w.bind('<Control-KeyPress>',undo_key,add='+')
 label(header,('Общая база' if ROOT!=local_settings.APPLICATION else 'Локальная база')+'  ·  3.5.7',12,False,gray).pack(side='right')

@@ -4,7 +4,7 @@ import re
 from tkinter import colorchooser,filedialog,messagebox,ttk
 from tkinter.font import Font,families
 
-from appearance import FONT_ROLES,FONT_SIZES,PALETTES,THEME_NAMES
+from appearance import FONT_ROLES,FONT_SIZES,PALETTES,PROJECT_THEMES,THEME_NAMES
 import local_settings
 import project_files
 
@@ -32,7 +32,7 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
     library=appearance.paint(tk.Frame(tabs,padx=16,pady=14),bg='surface')
     editor=appearance.paint(tk.Frame(tabs,padx=16,pady=14),bg='surface')
     tabs.add(library,text='Библиотека')
-    tabs.add(editor,text='Тема')
+    tabs.add(editor,text='Тема и шрифт')
     windows=appearance.paint(tk.Frame(tabs,padx=16,pady=14),bg='surface')
     tabs.add(windows,text='Окна')
 
@@ -42,7 +42,7 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
 
     from tree_preferences import swatches,DEFAULT_SWATCHES,SWATCH_FILE,HEX_COLOR
     samples=appearance.paint(tk.Frame(tabs,padx=16,pady=14),bg='surface')
-    tabs.add(samples,text='Палитра')
+    tabs.add(samples,text='Цвета папок')
     caption(samples,'Цвета вкладок и дерева',font=appearance.font(12,True)).pack(fill='x')
     caption(samples,'Нажмите на образец или вставьте код цвета в поле рядом.').pack(fill='x',pady=(4,16))
     cards=appearance.paint(tk.Frame(samples),bg='surface')
@@ -90,8 +90,8 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
     def save_tree_color():
         local_settings.set_option('inheritTreeColors',inherited.get())
         refresh()
-    ttk.Checkbutton(windows,text='Распространять цвет папки на вложенные позиции',
-                    variable=inherited,command=save_tree_color).pack(anchor='w',pady=(18,0))
+    ttk.Checkbutton(samples,text='Распространять цвет папки на вложенные позиции',
+                    variable=inherited,command=save_tree_color).pack(before=feedback,anchor='w',pady=(18,0))
 
     if restart_scale:
         zoom_page=appearance.paint(tk.Frame(tabs,padx=16,pady=14),bg='surface')
@@ -160,7 +160,15 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
                      key=lambda n:('gost' not in n.casefold() and 'гост' not in n.casefold(),n.casefold()))
     caption(row,'Основа темы').grid(row=0,column=0,sticky='w')
     caption(row,'Группа текста').grid(row=0,column=1,sticky='w',padx=(8,0))
-    ttk.Combobox(row,textvariable=theme,values=list(THEME_NAMES.values()),state='readonly').grid(row=1,column=0,sticky='ew')
+    theme_box=ttk.Combobox(row,textvariable=theme,state='readonly')
+    theme_box.grid(row=1,column=0,sticky='ew')
+    older=tk.BooleanVar(editor,value=False)
+    def list_themes():
+        # Прежние темы не мешают выбору, но выбранная остаётся в списке.
+        theme_box.configure(values=[name for key,name in THEME_NAMES.items()
+                                    if older.get() or key in PROJECT_THEMES or name==theme.get()])
+    ttk.Checkbutton(row,text='Показывать прежние темы',variable=older,command=list_themes).grid(row=4,column=0,sticky='w',pady=(5,0))
+    list_themes()
     role=tk.StringVar(editor,value=FONT_ROLES['ui'])
     role_keys={caption:key for key,caption in FONT_ROLES.items()}
     ttk.Combobox(row,textvariable=role,values=tuple(FONT_ROLES.values()),state='readonly').grid(row=1,column=1,sticky='ew',padx=(8,0))

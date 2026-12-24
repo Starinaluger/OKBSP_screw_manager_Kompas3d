@@ -96,7 +96,9 @@ def choose_shared_material(variable):
     entry.focus_set()
     focus_search(entry)
 
-button(main,'Материал из общей базы…',lambda:choose_shared_material(catalog_material)).pack(anchor='e',padx=inset,pady=(px(12),0))
+shared_material_button=button(main,'Материал из общей базы…',lambda:choose_shared_material(catalog_material))
+shared_material_button.configure(font=font(12,True,'button'),pady=px(3))
+shared_material_button.pack(anchor='e',padx=inset,pady=(px(7),0))
 catalog_material_box.configure(postcommand=update_catalog_material)
 catalog_material.trace_add('write',update_catalog_material)
 catalog_grade.trace_add('write',update_catalog_material)
