@@ -178,6 +178,8 @@ class Placement:
     document: int = 0
     source: str = ''
     before: frozenset = frozenset()
+    # Сколько винтов вставлено за раз по выделенным отверстиям.
+    count: int = 1
 
     def capture(self, doc, path):
         self.document = doc.Reference
@@ -186,7 +188,7 @@ class Placement:
 
     def candidates(self, doc):
         return [part for part in parts(doc) if part.Reference not in self.before
-                and file_key(part.FileName) == self.source]
+                and part.Valid and file_key(part.FileName) == self.source]
 
     def apply(self, app, doc, part):
         labels, errors = apply_to_part(app, doc, part, self.settings)
@@ -200,6 +202,9 @@ class Placement:
                         raise RuntimeError('КОМПАС не сохранил наименование винта.')
             except Exception as error:
                 errors.append(str(error))
+        if errors and not part.Valid:
+            # Винт удалили, пока применялись настройки: это не ошибка.
+            return [], []
         return labels, errors
 
 

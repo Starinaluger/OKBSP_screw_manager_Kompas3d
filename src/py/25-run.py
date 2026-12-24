@@ -2,10 +2,10 @@ def insert_on_enter(event):
     if mat_page is not None and mat_page.winfo_manager():return
     if isinstance(event.widget,FilterWheel) or event.widget.winfo_class() in ('Entry','TEntry','Text','TCombobox','Button','TButton'):return
     if w.grab_current() is not None:return
-    if (selection_active and (pick_result or pick_hardware_result)) or any(
+    if (selection_active and (pick_result or pick_hardware_result or can_pick_by_head())) or any(
             page.winfo_manager() for page in (main,hardware_panel,own_panel,custom)):
         if own_panel.winfo_manager() and own_insert['state']=='disabled':return
-        run(True)
+        insert_picked() if selection_active else run(True)
         return 'break'
 
 def import_dropped(paths):

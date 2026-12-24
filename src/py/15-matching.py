@@ -124,6 +124,10 @@ def finish_pick():
     reload_tree(reuse=True)
     refresh_pick_preview()
 
+def can_pick_by_head():
+    """Головка выбрана: стандарт и размер можно выбрать уже при вставке."""
+    return pick_kind=='screw' and selection_head.get()!='Любая' and bool(pick_matches()[0])
+
 def refresh_pick_preview():
     global last_pick_node,pick_result,pick_pair,pick_hardware_result
     if pick_job is not None or search_job is not None:return
@@ -142,10 +146,12 @@ def refresh_pick_preview():
             schematic_preview()
         else:
             viewport.clear(pick_canvas)
-        pick_summary.configure(text='Выберите стандарт в дереве.' if candidates else 'Нет моделей с выбранными параметрами.')
+        by_head=can_pick_by_head()
+        pick_summary.configure(text='Выберите стандарт в дереве или нажмите «Вставить в сборку».' if by_head else
+                               'Выберите стандарт в дереве.' if candidates else 'Нет моделей с выбранными параметрами.')
         pick_note.set_mass()
         pick_note.show(None)
-        pick_insert.configure(state='disabled')
+        pick_insert.configure(state='normal' if by_head else 'disabled')
         return
     if key in hardware:
         previous=hardware_last.get(key,(d,l))

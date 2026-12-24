@@ -207,6 +207,9 @@ def action(d,l,insert=False,family=FAMILY):
         process=cast(assembly,'IKompasDocument3D1')
         from folder_placement import capture
         capture(assembly,p)
+        import seat
+        if seat.attempt(assembly,p,i):
+            return f'{name(d,l,family)}  ·  {seat.CURRENT.get().result}'
         require(process.ExecuteProcessOfInsertComponentFromFile(str(p),20071),
                 'КОМПАС не начал размещение. Завершите текущую команду и повторите.')
     finally:

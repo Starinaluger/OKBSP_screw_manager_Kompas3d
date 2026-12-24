@@ -94,8 +94,13 @@ def watch_placement(placement, completed, started=None):
             return
         report(f'Не удалось проверить вставку — {error}','error')
         return
-    if len(matches)==1:
-        labels,errors=placement.apply(a,doc,matches[0])
+    if matches and len(matches)<=placement.count:
+        labels,errors=[],[]
+        for part in matches:
+            applied,failed=placement.apply(a,doc,part)
+            labels.extend(text for text in applied if text not in labels)
+            errors.extend(text for text in failed if text not in errors)
+        if len(matches)>1:labels.append(f'винтов: {len(matches)}')
         report(' · '.join((*labels,*errors)) or 'Винт вставлен', 'error' if errors else blue)
         if errors:messagebox.showwarning('Настройки вставки','\n'.join(errors),parent=w)
     elif len(matches)>1:
@@ -112,13 +117,27 @@ def run(insert,quick=None):
     report('КОМПАС-3D выполняет команду…')
     w.update_idletasks()
     placement=None
+    seat_faces=quick.get('seat') if quick is not None else None
+    def selected_seat(selected_family):
+        """Выделенные в сборке плоскость и отверстие: винт сядет по ним без щелчка."""
+        nonlocal seat_faces
+        if not insert:return
+        import seat
+        try:
+            document=app().ActiveDocument
+            faces=seat.selected(document,bool(selected_family.get('setPoint'))) if document and document.DocumentType==5 else None
+            seat_faces=faces if faces is not None and faces.ready else None
+        except Exception:
+            seat_faces=None
     def execute(folder,operation,*args,component_name=''):
         nonlocal placement
         settings=folder_placement.inherited(folder_placement.read(),placement_folders(folder)) if insert else {}
         placement=folder_placement.Placement(settings,component_name) if settings or component_name else None
         token=folder_placement.CURRENT_INSERT.set(placement)
+        import seat
         try:
-            return operation(*args)
+            with seat.seating(seat_faces):
+                return operation(*args)
         finally:
             folder_placement.CURRENT_INSERT.reset(token)
     try:
@@ -138,24 +157,38 @@ def run(insert,quick=None):
             else:
                 require(pick_result,'Выберите стандарт и типоразмер для вставки.')
                 diameter,length,selected_family=pick_result
+                selected_seat(selected_family)
                 result=execute(selected_family['folder'],perform,diameter,length,insert,selected_family,pick_pair)
         elif own_panel.winfo_manager():
             result=execute(own_node(own_active),personal.use,own_active,active_card(),own_values() if insert else (),insert)
         elif hardware_panel.winfo_manager():
             result=execute(hardware_folder,use_catalog_row,hardware_row,insert)
         elif main.winfo_manager():
+            selected_seat(family)
             result=execute(family['folder'],perform,d,l,insert,family,catalog_pair())
         else:
             picked=table.selection()
             require(picked,'Выберите модель из списка.')
             row=visible[int(picked[0])]
             result=execute(next(iter(tree.selection()),''),use_catalog_row,row,insert)
+        if seat_faces is not None and seat_faces.done:
+            if placement:placement.count=seat_faces.placed
+            if seat_faces.error:messagebox.showwarning('Вставка по граням',seat_faces.error,parent=w)
+        elif seat_faces is not None and seat_faces.error:
+            result=f'По граням не сел: {seat_faces.error} {result}'
         report(result,blue)
         if insert:
             hwnd=quick['window'] if quick is not None else int(app().MainWindowHandle)
             if not w.attributes('-topmost'):
                 w.iconify()
             ctypes.windll.user32.SetForegroundWindow(ctypes.c_void_p(hwnd))
+            if seat_faces is not None and seat_faces.done:
+                # Винт уже на месте: щелчка не ждём, сразу применяем настройки папки.
+                if placement and placement.document:
+                    completed=threading.Event()
+                    completed.set()
+                    watch_placement(placement,completed)
+                return
             completed=threading.Event() if placement and placement.document else None
             threading.Thread(target=finalize_insert_after_click,args=(hwnd,completed),daemon=True).start()
             if completed is not None:

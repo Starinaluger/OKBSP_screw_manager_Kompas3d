@@ -313,6 +313,9 @@ def use_file(p, row, insert, read_only=False, validate=None):
         process = f.cast(assembly,'IKompasDocument3D1')
         from folder_placement import capture
         capture(assembly,p)
+        import seat
+        if seat.attempt(assembly,p,m.CurrentEmbodimentIndex):
+            return (m.CurrentEmbodiment.Name or p.stem)+'  ·  '+seat.CURRENT.get().result
         f.require(process.ExecuteProcessOfInsertComponentFromFile(str(p),20071),
                   'Завершите текущую команду КОМПАСа и повторите.')
         return 'Щёлкните в сборке для размещения. Esc отменяет вставку.'

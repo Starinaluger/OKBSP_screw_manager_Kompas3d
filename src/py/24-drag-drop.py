@@ -158,7 +158,8 @@ def drop_standard(item,x,y):
     if kind=='family':
         selected_family=FAMILIES[item]
         pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
-        quick_size_dialog(selected_family,pair,document.Reference,target_window)
+        hole,faces=selected_hole(document,selected_family)
+        quick_size_dialog(selected_family,pair,document.Reference,target_window,hole=hole,seat_faces=faces)
         return
     entries=drag_entries(item,kind)
     if not entries:
@@ -183,7 +184,78 @@ def drop_to_folder(item,kind,folder):
     entry_dialog(drag_label(item)+' → '+folder.name,entries,lambda spec:run(True,dict(spec,export=folder)))
 
 
-def quick_size_dialog(selected_family,pair,target,target_window,export=None):
+def selected_hole(document,selected_family,specs=None):
+    """(размер по выделенному отверстию, грани для посадки). None — не выделено или не подобрано."""
+    import hole_size
+    import seat
+    hole=faces=None
+    try:
+        pointed=bool(selected_family.get('setPoint'))
+        faces=seat.selected(document,pointed)
+        specs=specs or ROWS[selected_family['folder']]
+        found=[]
+        if pointed:
+            # Установочный винт: длина от упора до края отверстия.
+            for one in faces.every:
+                room=seat.stop_room(document,one) if one.hole is not None else None
+                if room is not None:found.append(hole_size.suggest_set(hole_size.measure(one.hole),*room,specs))
+            if not found:faces=None
+        else:
+            for one in faces.every:
+                holes=[hole_size.measure(face) for face in one.holes]
+                if selected_family.get('countersunk') and one.cone is not None and holes:
+                    # Длина потайного винта считается вместе с головкой.
+                    largest=max(holes,key=lambda item:item.diameter)
+                    largest.depth+=one.cone.GetConeParam()[1]
+                found.append(hole_size.suggest(holes,specs))
+        # Для разных отверстий: меньший диаметр и длина, которая подходит всем.
+        hole=min(filter(None,found),key=lambda item:(item.d,item.length),default=None)
+    except Exception:
+        # Подсказка необязательна: без неё размеры вводят вручную.
+        pass
+    return hole,faces if faces is not None and faces.ready else None
+
+
+def insert_picked():
+    """Кнопка «Вставить в сборку» в подборе: размер предлагается по выделенному отверстию."""
+    if pick_job is not None or search_job is not None:return
+    if pick_hardware_result or not (pick_result or can_pick_by_head()):
+        return run(True)
+    if pick_result:
+        return insert_family(pick_result[2])
+    families=[FAMILIES[folder] for folder in pick_matches()[0]]
+    if len(families)==1:
+        return insert_family(families[0])
+    from types import SimpleNamespace
+    names={fam['name']:fam for fam in families}
+    place=SimpleNamespace(widget=pick_insert,x_root=pick_insert.winfo_rootx(),y_root=pick_insert.winfo_rooty())
+    size_menu(place,list(names),None,str,lambda name:insert_family(names[name]))
+
+
+def insert_family(selected_family):
+    specs={}
+    for row,length in matching_sizes(selected_family):
+        specs.setdefault(row['d'],dict(row,lengthsMm=[]))['lengthsMm'].append(length)
+    exact=sum(len(row['lengthsMm']) for row in specs.values())==1
+    try:
+        application=app()
+        document=application.ActiveDocument
+        require(document and document.DocumentType==5,'Сделайте сборку активной в КОМПАСе.')
+        window=int(application.MainWindowHandle)
+    except Exception as error:
+        report(str(error),'error')
+        messagebox.showwarning('База крепежа',str(error),parent=w)
+        return
+    # Размер целиком задан фильтрами: предлагать нечего.
+    hole,faces=(None,None) if exact and pick_result else selected_hole(document,selected_family,specs)
+    if hole is None and pick_result:
+        return run(True)
+    pairs=matching_materials(selected_family)
+    pair=catalog_pair() if catalog_pair() in pairs else pairs[0]
+    quick_size_dialog(selected_family,pair,document.Reference,window,hole=hole,seat_faces=faces)
+
+
+def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole=None,seat_faces=None):
     dialog=tk.Toplevel(w)
     dialog.withdraw()
     dialog.title(selected_family['name'])
@@ -204,6 +276,15 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None):
         captions.append(text)
     feedback=label(dialog,'ЛКМ / Tab — поле    Enter / пробел — вставить',12,False,gray,anchor='w')
     feedback.pack(fill='x',padx=inset,pady=(0,inset))
+    if hole is not None:
+        entries[0].insert(0,f'{hole.d:g}'.replace('.',','))
+        entries[1].insert(0,f'{hole.length:g}'.replace('.',','))
+    if hole is not None or seat_faces is not None:
+        lines=[hole.note] if hole is not None else []
+        if hole is not None and hole.warning:lines.append(hole.warning)
+        lines.append('Enter / пробел — '+('вставить щелчком' if seat_faces is None else 'вставить по выделенным граням' if not seat_faces.others
+                                           else f'вставить во все отверстия: {len(seat_faces.every)}'))
+        feedback.configure(text='\n'.join(lines),justify='left')
 
     def focus(index):
         entries[index].focus_set()
@@ -245,7 +326,7 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None):
         run(True,dict(folder=selected_family['folder'],operation=perform,
                       args=(diameter,length,True,selected_family,pair),
                       name=assembly_name(diameter,length,selected_family,pair),
-                      target=target,window=target_window,export=export))
+                      target=target,window=target_window,export=export,seat=seat_faces))
         return 'break'
 
     for control in (*entries,*captions,fields,feedback,dialog):
@@ -264,7 +345,9 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None):
     dialog.grab_set()
     dialog.lift()
     dialog.focus_force()
-    focus(0)
+    # Размеры подставлены: чаще правят длину.
+    active_index=0 if hole is None else 1
+    focus(active_index)
     return dialog
 
 
