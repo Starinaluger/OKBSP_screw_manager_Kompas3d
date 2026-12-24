@@ -159,6 +159,11 @@ def drop_standard(item,x,y):
         selected_family=FAMILIES[item]
         pair=catalog_pair() if family is selected_family and main.winfo_manager() else materials.DEFAULT
         hole,faces=selected_hole(document,selected_family)
+        asked=ctypes.windll.user32.GetAsyncKeyState(0x10)&0x8000
+        if hole is not None and not hole.warning and faces is not None and not asked:
+            # Место и размер известны: вставляем сразу. С Shift или при замечании — через окно.
+            insert_size(selected_family,pair,hole.d,hole.length,document.Reference,target_window,seat_faces=faces)
+            return
         quick_size_dialog(selected_family,pair,document.Reference,target_window,hole=hole,seat_faces=faces)
         return
     entries=drag_entries(item,kind)
@@ -255,6 +260,13 @@ def insert_family(selected_family):
     quick_size_dialog(selected_family,pair,document.Reference,window,hole=hole,seat_faces=faces)
 
 
+def insert_size(selected_family,pair,diameter,length,target,target_window,export=None,seat_faces=None):
+    run(True,dict(folder=selected_family['folder'],operation=perform,
+                  args=(diameter,length,True,selected_family,pair),
+                  name=assembly_name(diameter,length,selected_family,pair),
+                  target=target,window=target_window,export=export,seat=seat_faces))
+
+
 def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole=None,seat_faces=None):
     dialog=tk.Toplevel(w)
     dialog.withdraw()
@@ -323,10 +335,7 @@ def quick_size_dialog(selected_family,pair,target,target_window,export=None,hole
                 focus(index)
                 return 'break'
         dialog.destroy()
-        run(True,dict(folder=selected_family['folder'],operation=perform,
-                      args=(diameter,length,True,selected_family,pair),
-                      name=assembly_name(diameter,length,selected_family,pair),
-                      target=target,window=target_window,export=export,seat=seat_faces))
+        insert_size(selected_family,pair,diameter,length,target,target_window,export,seat_faces)
         return 'break'
 
     for control in (*entries,*captions,fields,feedback,dialog):

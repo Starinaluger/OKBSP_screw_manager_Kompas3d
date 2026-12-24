@@ -268,11 +268,12 @@
 - [drag_entries](src/py/24-drag-drop.py#L25)
 - [entry_dialog](src/py/24-drag-drop.py#L58)
 - [drop_standard](src/py/24-drag-drop.py#L128)
-- [drop_to_folder](src/py/24-drag-drop.py#L173)
-- [selected_hole](src/py/24-drag-drop.py#L187)
-- [insert_picked](src/py/24-drag-drop.py#L219)
-- [insert_family](src/py/24-drag-drop.py#L235)
-- [quick_size_dialog](src/py/24-drag-drop.py#L258)
+- [drop_to_folder](src/py/24-drag-drop.py#L178)
+- [selected_hole](src/py/24-drag-drop.py#L192)
+- [insert_picked](src/py/24-drag-drop.py#L224)
+- [insert_family](src/py/24-drag-drop.py#L240)
+- [insert_size](src/py/24-drag-drop.py#L263)
+- [quick_size_dialog](src/py/24-drag-drop.py#L270)
 
 ### [25-run](src/py/25-run.py)
 
