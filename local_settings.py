@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import shutil
 import tempfile
+import threading
+import time
 
 
 APPLICATION = Path(sys.executable).parent if getattr(sys,'frozen',False) else Path(__file__).resolve().parents[1]
@@ -14,6 +16,7 @@ if not os.environ.get('OKBSP_PROFILE_DIR'):
 PREFERENCES = PROFILE / 'Настройки.json'
 CATALOG = Path('База данных') / 'Каталог.json'
 session_root = None
+_options = threading.Lock()
 
 
 def read(path, default=None):
@@ -29,7 +32,13 @@ def write(path,data):
         pending=Path(handle.name)
     try:
         pending.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding='utf8')
-        pending.replace(path)
+        for attempt in range(20):
+            try:
+                pending.replace(path)
+                break
+            except PermissionError:   # файл в этот миг читают
+                if attempt==19:raise
+                time.sleep(.02)
     finally:
         pending.unlink(missing_ok=True)
 
@@ -70,10 +79,11 @@ def set_library(root):
 
 
 def set_option(name,value):
-    settings=read(PREFERENCES,{})
-    if not isinstance(settings,dict):settings={}
-    settings[name]=value
-    write(PREFERENCES,settings)
+    with _options:
+        settings=read(PREFERENCES,{})
+        if not isinstance(settings,dict):settings={}
+        settings[name]=value
+        write(PREFERENCES,settings)
 
 
 def window_position():

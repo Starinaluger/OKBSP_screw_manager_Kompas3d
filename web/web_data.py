@@ -33,6 +33,9 @@ TABS=local_settings.PROFILE/'Закреплённые вкладки.json'
 VIEWS=local_settings.local_file('Виды своих моделей.json')
 
 
+LOST='Нет связи с базой. Проверьте Яндекс Диск или выберите другую папку в настройках.'
+
+
 def normalize(text):
     return ''.join(text.casefold().translate(str.maketrans('мх×,','mxx.')).split())
 
@@ -72,6 +75,7 @@ class Catalog:
         self.lock=threading.RLock()
         self.version=0
         self.warning=''
+        self.lost=False
         self.load()
 
     # --- Чтение --------------------------------------------------------------
@@ -120,9 +124,16 @@ class Catalog:
     def refresh(self):
         """Общие файлы изменили на другом ПК или вручную."""
         with self.lock:
+            lost=not (f.ROOT/local_settings.CATALOG).is_file()
+            if lost!=self.lost:
+                self.lost=lost
+                self.version+=1
+                if lost:return True
+                self.stamps=None
+            if lost:return False
             fresh=self.read_stamps()
             if fresh==self.stamps:return False
-            if any(fresh[key]!=self.stamps[key] for key in ('index','sections','own')):self.load()
+            if self.stamps is None or any(fresh[key]!=self.stamps[key] for key in ('index','sections','own')):self.load()
             else:
                 self.stamps=fresh
                 self.version+=1
@@ -198,7 +209,7 @@ class Catalog:
         settings=local_settings.read(local_settings.PREFERENCES,{})
         hidden=local_settings.read(HIDDEN,{})
         lengths=sorted({n for specs in f.ROWS.values() for row in specs.values() for n in row['lengthsMm']})
-        return {'version':self.version,'warning':self.warning,'shared':f.ROOT!=local_settings.APPLICATION,
+        return {'version':self.version,'warning':LOST if self.lost else self.warning,'lost':self.lost,'shared':f.ROOT!=local_settings.APPLICATION,
             'families':families,'groups':groups,'planned':PLANNED,'own':own,'sections':self.sections,
             'defaultSection':personal.DEFAULT_SECTION,'search':search,
             'captions':{key:self.caption(key) for key in keys},'original':{key:self.original_caption(key) for key in keys},

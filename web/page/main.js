@@ -12,6 +12,7 @@ async function watch(){
   const key=card?.model, r=await api('/watch',{model:key}); watching=false;
   if(r.error){ if(r.lost) say(r.text,true); return; }
   if(r.zoom!==A.zoom) applyZoom(r.zoom);
+  if(r.sound!==Sound.stamp){ Sound.stamp=r.sound; Sound.load(); }
   if(r.undo!==(A.undo??'')){ A.undo=r.undo; drawTools(); }
   if(r.progress) say('Читаю: '+r.progress);
   for(const m of r.messages){ say(m.text,m.error); if(m.alert) inform('Настройки вставки',m.text); }
@@ -35,6 +36,16 @@ addEventListener('keydown',e=>{
 });
 addEventListener('contextmenu',e=>{ if(!e.defaultPrevented&&!(editing(e.target)||String(getSelection()))) e.preventDefault(); });
 addEventListener('wheel',e=>{ if(e.ctrlKey) e.preventDefault(); },{passive:false});
+/* Колесо листает выпадающий список под указателем. В окне с прокруткой — только выбранный щелчком, иначе он менялся бы на ходу. */
+let turned=0, turnedList=null;
+addEventListener('wheel',e=>{
+  const list=e.target.closest?.('.field,select'), select=list?.matches('select')?list:list?.querySelector(':scope>select'); if(!select||select.disabled||e.ctrlKey||e.defaultPrevented) return;
+  const page=select.closest('.body,main'); if(page&&page.scrollHeight>page.clientHeight+2&&document.activeElement!==select) return;
+  e.preventDefault(); if(select!==turnedList){ turnedList=select; turned=0; }
+  turned+=e.deltaMode?Math.sign(e.deltaY)*100:e.deltaY; if(Math.abs(turned)<90) return;
+  const step=Math.sign(turned); turned=0; let i=select.selectedIndex+step; while(select.options[i]?.disabled) i+=step;
+  if(!select.options[i]) return; select.selectedIndex=i; select.dispatchEvent(new Event('change',{bubbles:true}));
+},{passive:false});
 /* К окну вернулись: проверить выделение в КОМПАСе и общую базу. */
 addEventListener('focus',()=>{ card?.hole?.read(); watch(); });
 addEventListener('resize',later(300,()=>{ applyZoom(); fitBlocks(); if(A.data) api('/size',{width:outerWidth/zoom(),height:outerHeight/zoom()}); }));
@@ -60,6 +71,7 @@ function splitter(){
   applyTheme(A.start.theme); applyZoom(A.start.zoom); applyNoteSize(A.start.noteSize);
   await reload(); if(!A.data) return;
   tree=new Tree($('tree'),treeActions); splitter(); restoreTabs(); drawTools(); showPage('fasteners'); enterTab();
+  Sound.load();
   $('search').oninput=applySearch; $('search').onkeydown=e=>{ if(e.key==='ArrowDown'){ e.preventDefault(); $('tree').focus(); } };
   $('excel').onclick=()=>command('/excel',{},'Читаю крепёж из сборки…');
   $('scan').onclick=async()=>{ await command('/scan',{},'Обновляю библиотеку…'); await reload(); };

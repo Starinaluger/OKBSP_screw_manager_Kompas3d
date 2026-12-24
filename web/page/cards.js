@@ -37,7 +37,7 @@ class Reel{
     });
   }
   row(){ return this.track.firstChild?.offsetHeight||32; }
-  move(step,strict){ const i=strict&&!(this.index+step in this.values)?this.index:clamp(this.index+step,0,this.values.length-1); if(i!==this.index) this.choose(this.values[i]); }
+  move(step,strict){ const i=strict&&!(this.index+step in this.values)?this.index:clamp(this.index+step,0,this.values.length-1); if(i!==this.index){ Sound.play(); this.choose(this.values[i]); } }
   type(key){
     clearTimeout(this.typing); this.typed+=key; this.typing=setTimeout(()=>{ this.typed=''; },900);
     const text=this.typed.replace('.',','), names=this.values.map(v=>String(this.format(v)).replace(/^\D+/,'')); let i=names.indexOf(text); if(i<0) i=names.findIndex(x=>x.startsWith(text)); if(i>=0) this.move(i-this.index);

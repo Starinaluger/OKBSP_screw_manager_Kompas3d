@@ -17,7 +17,6 @@ import win32process
 
 from appearance import (Appearance, DEFAULT_FONT_SIZE, FONT_ROLES, FONT_SIZES, PALETTES, PROJECT_THEMES, THEME_NAMES)
 import local_settings
-import web_ask
 
 SIZE_FILE='Размер окна HTML.json'
 MIN_SIZE=(860,640)
@@ -137,12 +136,13 @@ class Desktop:
         x,y=max(left,min(x,right-width)),max(top,min(y,bottom-height))
         self.process=subprocess.Popen([program,'--app='+address,'--user-data-dir='+str(profile),
             f'--window-size={round(width/scale)},{round(height/scale)}',f'--window-position={round(x/scale)},{round(y/scale)}',
-            '--no-first-run','--no-default-browser-check','--disable-sync','--disable-background-mode',
+            '--no-proxy-server','--autoplay-policy=no-user-gesture-required','--no-first-run','--no-default-browser-check','--disable-sync','--disable-background-mode',
             '--disable-features=msEdgeStartupBoost,TranslateUI,Translate','--disable-extensions'])
         deadline=time.monotonic()+20
         while time.monotonic()<deadline and self.process.poll() is None and not self.window:
             time.sleep(.05)
             self.window=self.find()
+        if not self.window and self.process.poll() is not None:raise RuntimeError('Окно Microsoft Edge закрылось, не открывшись. Запустите программу ещё раз.')
         if self.window:
             box=win32gui.GetWindowRect(self.window)
             if (box[0],box[1],box[2]-box[0],box[3]-box[1])!=(x,y,width,height):
@@ -180,6 +180,7 @@ class Desktop:
         """После вставки показать КОМПАС: закреплённое окно остаётся на месте."""
         if self.window and not self.pinned:
             win32gui.ShowWindow(self.window,win32con.SW_MINIMIZE)
+        import web_ask
         web_ask.bring_front(target)
 
     # --- Вопрос у курсора ----------------------------------------------------
@@ -195,6 +196,7 @@ class Desktop:
                 if self.question:self.question.cancel()
                 percent=self.zoom()
                 scale=percent/100 if percent else ctypes.windll.user32.GetDpiForSystem()/96
+                import web_ask
                 kind=web_ask.SizeWindow if data['dialog']=='size' else web_ask.EntryWindow
                 self.question=kind(self.root,self.appearance,scale,data,done)
             except Exception as error:

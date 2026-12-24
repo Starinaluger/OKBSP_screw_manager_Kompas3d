@@ -57,8 +57,9 @@ async function settingsDialog(){
   const page={
     'Библиотека'(){
       const path=el('input',{value:s.library,spellcheck:false}), copy=el('input',{type:'checkbox',checked:s.copy,onchange:()=>{ s.copy=copy.checked; set('copyToProject',copy.checked); }});
-      return [field('Папка общей библиотеки',el('div',{class:'swatches'},path,button('Обзор…',async()=>{ const r=await api('/settings/browse'); if(r.path) path.value=r.path; }))),
-        el('p',{class:'muted'},'Можно выбрать папку всей базы ОКБСП или папку «Модели» внутри неё. Для сетевой библиотеки укажите общий сетевой путь.'),
+      return [field('Папка базы',el('div',{class:'swatches'},path,button('Обзор…',async()=>{ const r=await api('/settings/browse'); if(r.path) path.value=r.path; }))),
+        el('p',{class:'muted'},'Общая база или её копия на этом компьютере. Подойдёт папка всей базы ОКБСП или папка «Модели» внутри неё.'),
+        s.recent.length&&el('div',{class:'recent'},el('span',{class:'muted'},'Подключали раньше'),...s.recent.map(x=>button(x,()=>{ path.value=x; }))),
         el('div',{},button('Подключить и перезапустить',async()=>{ const r=await api('/settings/library',{path:path.value}); box.note(r.text,r.error); })),
         el('label',{class:'check'},copy,'Копировать крепёж в папку проекта при вставке'),el('p',{class:'muted'},`Копии хранятся в папке «${s.folder}» рядом со сборкой. Если выключить, сборка будет ссылаться на файлы общей библиотеки.`)];
     },
@@ -67,6 +68,7 @@ async function settingsDialog(){
       return [chips('Открывать окно',['pointer','center'],s.position,v=>v==='pointer'?'Под указателем':'По центру экрана',v=>{ s.position=v; set('windowPosition',v); }),
         el('p',{class:'muted'},'Действует при следующем запуске.')];
     },
+    'Звук':()=>soundPage(set,(text,bad)=>box.note(text,bad)),
     'Масштаб'(){
       return [el('p',{class:'muted'},'Масштаб хранится на этом ПК для каждого монитора отдельно и применяется сразу.'),...s.monitors.map((m,i)=>{
         const select=options(el('select'),s.zooms.map(String),String(m.zoom),v=>+v?v+' %':'Авто'); select.onchange=async()=>{ m.zoom=+select.value; const r=await api('/settings/zoom',{values:{[m.device]:m.zoom}}); if(!r.error) applyZoom(r.zoom); box.note(r.text,r.error); };
@@ -79,7 +81,7 @@ async function settingsDialog(){
         button('Сохранить палитру',async()=>{ const r=await api('/swatches/save',{codes:rows.map(x=>x.code.value)}); if(!r.error) A.data.swatches=p.swatches=r.swatches; box.note(r.text,r.error); },'primary')),el('label',{class:'check'},inherit,'Распространять цвет папки на вложенные позиции')];
     }};
   const note=el('p',{class:'muted',role:'status',style:'margin-right:auto'});
-  const show=name=>{ pages.replaceChildren(...Object.keys(page).map(x=>button(x,()=>show(x),x===name?'on':''))); note.textContent=''; body.replaceChildren(...page[name]()); };
+  const show=name=>{ pages.replaceChildren(...Object.keys(page).map(x=>button(x,()=>show(x),x===name?'on':''))); note.textContent=''; body.replaceChildren(...page[name]().filter(Boolean)); };
   const box=dialog('Настройки',body,{ok:'',cancel:'Закрыть',width:'78rem',left:note}); box.note=(text,bad)=>{ note.textContent=text??''; note.className=bad?'wrong':'muted'; };
   box.querySelector('h2').after(pages); show('Библиотека');
 }
@@ -91,7 +93,7 @@ function themeEditor(e,tell){
   const preview=()=>{ const f=draft.fonts[draft.role]??draft.fonts.ui, c=colors(); Object.assign(sample.style,{background:c.surface,color:c.text,fontFamily:`"${f.family}"`,fontSize:f.size*.13+'rem',fontWeight:f.bold?700:400,fontStyle:f.italic?'italic':'normal'}); };
   const palette=()=>{ table.replaceChildren(...Object.entries(COLOR_NAMES).map(([k,name])=>{ const chip=el('input',{type:'color',value:colors()[k]}), code=el('input',{value:colors()[k],spellcheck:false});
     chip.oninput=()=>{ colors()[k]=code.value=chip.value; preview(); }; code.oninput=()=>{ const v='#'+code.value.trim().replace(/^#/,'').toLowerCase(); if(/^#[0-9a-f]{6}$/.test(v)){ colors()[k]=chip.value=v; preview(); } }; return el('label',{},el('span',{},name),chip,code); })); preview(); };
-  const font=()=>{ const f=draft.fonts[draft.role]??draft.fonts.ui; options(family,[...new Set([f.family,...e.fonts])],f.family); options(size,e.sizes.map(String),String(f.size)); bold.checked=f.bold; italic.checked=f.italic; same.disabled=draft.role==='ui'||!(draft.role in draft.fonts); preview(); };
+  const font=()=>{ const f=draft.fonts[draft.role]??draft.fonts.ui; options(family,e.fonts.includes(f.family)?e.fonts:[f.family,...e.fonts],f.family); options(size,e.sizes.map(String),String(f.size)); bold.checked=f.bold; italic.checked=f.italic; same.disabled=draft.role==='ui'||!(draft.role in draft.fonts); preview(); };
   const changed=()=>{ draft.fonts[draft.role]={family:family.value,size:+size.value,bold:bold.checked,italic:italic.checked}; font(); };
   for(const x of [family,size,bold,italic]) x.onchange=changed; role.onchange=()=>{ draft.role=role.value; font(); }; theme.onchange=()=>{ draft.theme=theme.value; palette(); }; older.onchange=()=>{ draft.older=older.checked; themes(); };
   themes(); font(); palette();

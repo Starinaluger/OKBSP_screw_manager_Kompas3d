@@ -189,7 +189,7 @@ async function reload(preferred){
   A.data=data;
   const T=data.tree; T.labels??={}; T.colors??={}; T.orders??={}; T.favorites??=[];
   if(old) for(const key of ['tree','hidden']) data[key]=old[key];
-  $('base').textContent=(data.shared?'Общая база':'Локальная база')+'  ·  '+A.start.version;
+  $('base').classList.toggle('lost',data.lost); $('base').textContent=(data.lost?'Нет связи с базой':data.shared?'Общая база':'Локальная база')+'  ·  '+A.start.version;
   if(data.warning) say(data.warning,true);
   if(!old) return;
   if(preferred&&isOwn(preferred)&&data.defaultSection in data.hidden&&data.own[ownKey(preferred)]?.parent===data.defaultSection) delete data.hidden[data.defaultSection];
