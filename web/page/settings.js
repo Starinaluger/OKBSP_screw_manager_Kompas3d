@@ -61,7 +61,7 @@ async function settingsDialog(){
         el('p',{class:'muted'},'Общая база или её копия на этом компьютере. Подойдёт папка всей базы ОКБСП или папка «Модели» внутри неё.'),
         s.recent.length&&el('div',{class:'recent'},el('span',{class:'muted'},'Подключали раньше'),...s.recent.map(x=>button(x,()=>{ path.value=x; }))),
         el('div',{},button('Подключить и перезапустить',async()=>{ const r=await api('/settings/library',{path:path.value}); box.note(r.text,r.error); })),
-        el('label',{class:'check'},copy,'Копировать крепёж в папку проекта при вставке'),el('p',{class:'muted'},`Копии хранятся в папке «${s.folder}» рядом со сборкой. Если выключить, сборка будет ссылаться на файлы общей библиотеки.`)];
+        el('label',{class:'check'},copy,'Копировать крепёж в папку проекта при вставке'),el('p',{class:'muted'},`Копии хранятся рядом со сборкой (в её папке). Если выключить, сборка будет ссылаться на файлы общей библиотеки.`)];
     },
     'Тема и шрифт':()=>[chips('Размер шрифта подсказки',s.noteSizes,s.noteSize,v=>+v?String(v):'Авто',v=>{ s.noteSize=+v; applyNoteSize(+v); set('noteSize',+v); }),el('p',{class:'muted'},'Меняется сразу. «Авто» — по высоте окна.'),...themeEditor(e,(text,bad)=>box.note(text,bad))],
     'Окна'(){

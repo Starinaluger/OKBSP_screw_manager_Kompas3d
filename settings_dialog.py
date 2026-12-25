@@ -134,7 +134,7 @@ def show(parent,appearance,root,restart,refresh,restart_scale=None):
         except OSError as error:messagebox.showwarning('Библиотека',str(error),parent=dialog)
     ttk.Checkbutton(library,text='Копировать крепёж в папку проекта при вставке',
                     variable=copying,command=save_copying).pack(anchor='w',pady=(6,0))
-    caption(library,f'Копии хранятся в папке «{project_files.FOLDER}» рядом со сборкой. Если выключить, '
+    caption(library,'Копии хранятся рядом со сборкой (в её папке). Если выключить, '
                     'сборка будет ссылаться на файлы общей библиотеки.',wraplength=550).pack(fill='x',pady=(4,0))
     def apply_library():
         try:

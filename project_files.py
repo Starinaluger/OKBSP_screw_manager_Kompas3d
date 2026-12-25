@@ -34,7 +34,7 @@ def place(app,assembly,source):
         return source
     f.require(assembly.PathName,'Сначала сохраните сборку: крепёж копируется в её папку. '
               'Копирование можно отключить в настройках, вкладка «Библиотека».')
-    target=Path(assembly.PathName).parent/FOLDER/relative_path(source)
+    target=Path(assembly.PathName).parent/source.name
     # Крепёж проекта с базой не сравниваем: КОМПАС пересохраняет копии вместе со сборками.
     if target.is_file():
         return target
