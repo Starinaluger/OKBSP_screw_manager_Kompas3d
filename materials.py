@@ -1,13 +1,13 @@
 """Material and property-class choices for library and custom fasteners."""
 from pathlib import Path
 from functools import lru_cache
-import hashlib
 import re
 import shutil
 import uuid
 
 import fasteners as f
 import library as lib
+import project_files
 
 NO_CLASS='Не указан'
 DEFAULT=('A4',NO_CLASS)
@@ -97,11 +97,10 @@ def variant(app,diameter,length,family,pair,requested_name=None):
     index=row['lengthsMm'].index(length)
     name=requested_name or designation(f.name(diameter,length,family),pair,family)
     stat=source.stat()
-    fingerprint=(str(source.relative_to(f.ROOT)),stat.st_size,stat.st_mtime_ns,length,pair,name,shared)
-    token=hashlib.sha256(repr(fingerprint).encode()).hexdigest()[:20]
     folder=f.ROOT/'Шаблоны'/'Исполнения по материалу'
     folder.mkdir(parents=True,exist_ok=True)
-    target=folder/f'Винт {family["name"]} М{diameter:g}×{length:g} {token}.m3d'
+    target=project_files.variant_file(folder,f'Винт {family["name"]} М{diameter:g}×{length:g} {label(pair,family)}',
+        (row['path'],length,pair,name,shared),(stat.st_size,stat.st_mtime_ns))
     if target.is_file():return target,index,name
     temp=folder/f'temp-{uuid.uuid4().hex}.m3d'
     try:
@@ -148,12 +147,12 @@ def use_named_row(row,name,insert,shared=None):
     f.require(source.is_relative_to(lib.MODELS.resolve()) and source.is_file(),'Исходная модель не найдена.')
     f.require(lib.fingerprint(source)==row['stamp'],'Модель изменилась. Актуализируйте библиотеку.')
     index=row['i']
-    token=hashlib.sha256(repr((row['path'],row['stamp'],index,name,shared)).encode()).hexdigest()[:20]
     folder=f.ROOT/'Шаблоны'/'Исполнения с именами'
     folder.mkdir(parents=True,exist_ok=True)
-    original=row['name'] or source.stem
-    safe=re.sub(r'[<>:"/\\|?*\x00-\x1f]',' ',original).strip(' .')[:70] or source.stem
-    target=folder/f'{safe} {token}{source.suffix}'
+    text=Path(project_files.copy_names()[1].get(source,source.name)).stem
+    if row.get('uid','file')!='file':text+=' '+row['name']
+    material=shared['name'] if shared else row.get('hardware',{}).get('material','').replace('Сталь ','')
+    target=project_files.variant_file(folder,f'{text} {material}',(row['path'],index,name,shared),row['stamp'],source.suffix)
     if not target.is_file():
         temp=folder/f'temp-{uuid.uuid4().hex}{source.suffix}'
         try:

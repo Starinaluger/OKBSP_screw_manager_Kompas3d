@@ -12,7 +12,7 @@ import win32gui
 import win32process
 
 import fasteners as f
-from project_files import FOLDER
+from project_files import FOLDER, is_copy
 
 
 def window_process(hwnd):
@@ -223,7 +223,7 @@ def show_source_color(assembly,target):
 def in_library(path):
     """Файл базы или его копия в проекте: одной копией пользуются все вставки."""
     path=Path(path).resolve()
-    return path.is_relative_to(f.ROOT.resolve()) or FOLDER in path.parts
+    return path.is_relative_to(f.ROOT.resolve()) or FOLDER in path.parts or is_copy(path)
 
 
 @contextmanager

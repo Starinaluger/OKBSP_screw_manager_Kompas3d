@@ -353,15 +353,23 @@ def variant(a, key, config, values):
     assignments=assignments_for(config,values)
     material = config.get('material')
     assembly_name=config.get('assemblyName')
+    suffix = ' × '.join(map(format_value, values))
+    name=(assembly_name.replace('{размер}',suffix).strip() if assembly_name else
+          f"{config['name']} {suffix}".strip())
+    pair=None
+    if material:
+        import materials
+        if tuple(material) in materials.PERSONAL and material[0]!=materials.FROM_MODEL:
+            pair=tuple(material)
+            name+=' '+materials.label(pair)
     identity = json.dumps([config['name'],assignments,material,assembly_name] if material or assembly_name
                           else [config['name'],assignments],ensure_ascii=False)
     if config.get('baseExecution'):identity+=json.dumps(config['baseExecution'],sort_keys=True)
-    token = hashlib.sha256(identity.encode('utf-8')).hexdigest()[:20]
     original = template_path(key,config)
     # Keep old assembly references intact when the master changes.
     info=original.stat()
-    token=hashlib.sha256(f'{token}:{info.st_size}:{info.st_mtime_ns}'.encode()).hexdigest()[:20]
-    target = original.parent / f'Исполнение-{token}.m3d'
+    import project_files
+    target = project_files.variant_file(original.parent,name,(key,identity),(info.st_size,info.st_mtime_ns),prefix='Исполнение ')
     if target.is_file():
         return target
     pending = original.parent / f'temp-{uuid.uuid4().hex}.m3d'
@@ -370,15 +378,7 @@ def variant(a, key, config, values):
         with open_copy(a, pending, False) as (doc, model, part):
             part=rebuild(model,assignments)
             embodiment = f.manager(part).CurrentEmbodiment
-            suffix = ' × '.join(map(format_value, values))
-            name=(assembly_name.replace('{размер}',suffix).strip() if assembly_name else
-                  f"{config['name']} {suffix}".strip())
-            if material:
-                import materials
-                pair=tuple(material)
-                if pair in materials.PERSONAL and pair[0]!=materials.FROM_MODEL:
-                    embodiment.SetMaterial(*materials.DESIGNATIONS[pair[0]])
-                    name+=' '+materials.label(pair)
+            if pair:embodiment.SetMaterial(*materials.DESIGNATIONS[pair[0]])
             embodiment.Name=name
             embodiment.Update()
             doc.Save()
