@@ -3,4 +3,4 @@
 Скачайте OKBSP-4.0-win-x64.zip, распакуйте и запустите OKBSP.exe.
 Папку _internal держите рядом с ним.
 
-Собрано из коммита 6302efd ветки feature/material-drag-drop.
+Собрано из коммита 5b22930 ветки feature/material-drag-drop.
