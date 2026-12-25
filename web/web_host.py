@@ -152,6 +152,9 @@ class Host:
         def window():
             try:
                 self.desktop.open(address)
+                if self.desktop.process is None:
+                    step('Окно открыто в браузере по умолчанию')
+                    return
                 step('Окно открыто' if self.desktop.window else 'Окно Edge не появилось за 20 с')
                 self.desktop.process.wait()
             except Exception as error:

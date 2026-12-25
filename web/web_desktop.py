@@ -134,15 +134,22 @@ class Desktop:
         if local_settings.window_position()=='pointer':x,y=x-width//2,y+12
         else:x,y=(left+right-width)//2,(top+bottom-height)//2
         x,y=max(left,min(x,right-width)),max(top,min(y,bottom-height))
-        self.process=subprocess.Popen([program,'--app='+address,'--user-data-dir='+str(profile),
+        command=[program,'--app='+address,'--user-data-dir='+str(profile),
             f'--window-size={round(width/scale)},{round(height/scale)}',f'--window-position={round(x/scale)},{round(y/scale)}',
             '--no-proxy-server','--autoplay-policy=no-user-gesture-required','--no-first-run','--no-default-browser-check','--disable-sync','--disable-background-mode',
-            '--disable-features=msEdgeStartupBoost,TranslateUI,Translate','--disable-extensions'])
-        deadline=time.monotonic()+20
-        while time.monotonic()<deadline and self.process.poll() is None and not self.window:
-            time.sleep(.05)
-            self.window=self.find()
-        if not self.window and self.process.poll() is not None:raise RuntimeError('Окно Microsoft Edge закрылось, не открывшись. Запустите программу ещё раз.')
+            '--disable-features=msEdgeStartupBoost,TranslateUI,Translate','--disable-extensions']
+        for _ in range(2):
+            self.process=subprocess.Popen(command)
+            deadline=time.monotonic()+20
+            while time.monotonic()<deadline and self.process.poll() is None and not self.window:
+                time.sleep(.05)
+                self.window=self.find()
+            if self.window:break
+        if not self.window:
+            import webbrowser
+            webbrowser.open(address)
+            self.process=None
+            return
         if self.window:
             box=win32gui.GetWindowRect(self.window)
             if (box[0],box[1],box[2]-box[0],box[3]-box[1])!=(x,y,width,height):
