@@ -35,6 +35,22 @@ VIEWS=local_settings.local_file('Виды своих моделей.json')
 
 LOST='Нет связи с базой. Проверьте Яндекс Диск или выберите другую папку в настройках.'
 
+# «Сверло Ø2,5 мм» — подпись и значение; так же делит подсказку страница (facts в cards.js).
+FACT=re.compile(r'(\D.*?)\s+[≤≥≈]?\s*[Ø⌀∅MМTТRS]?\s*\d.*')
+
+
+def fact_labels(notes_text):
+    """Подписи всех размеров серии: у каждого размера одни и те же ячейки на одних местах."""
+    found=[]
+    for text in set(notes_text):
+        parts=[part.strip() for part in re.split(r'\s+[·•]\s+|\n',text) if part.strip() and not MOMENT_LINE.fullmatch(part.strip())]
+        matches=[FACT.fullmatch(part) for part in parts]
+        if len(parts)>1 and all(matches):found.append([match[1] for match in matches])
+    labels=[]
+    for names in sorted(found,key=lambda names:(-len(names),names)):
+        labels+=[name for name in names if name not in labels]
+    return labels
+
 
 def normalize(text):
     return ''.join(text.casefold().translate(str.maketrans('мх×,','mxx.')).split())
@@ -249,7 +265,10 @@ class Catalog:
         pair=self.pair(family,data)
         standard=self.families.get(family.get('sourceFolder'),family)['name']
         result=self.note_view(notes.builtin_key(d,l,family),d,family,pair)
-        return dict(result,title=self.display_name(d,l,family,pair),mass=self.mass(standard,d,l,pair),pair=pair)
+        labels=fact_labels(self.note(notes.builtin_key(size,length,family)) for size,row in self.specs[data['folder']].items() for length in row['lengthsMm'])
+        # Биту каталог знает сам: в подсказках она вписана не у всех размеров.
+        known={'Бита Torx':self.specs[data['folder']][d]['drive'].get('name','')} if drive(family)=='TORX' else {}
+        return dict(result,labels=labels,known=known,title=self.display_name(d,l,family,pair),mass=self.mass(standard,d,l,pair),pair=pair)
 
     def note_view(self,key,d,family=None,pair=None,spec=None):
         """Текст подсказки и отдельно момент: он зависит от материала и класса, а его место в карточке — нет."""

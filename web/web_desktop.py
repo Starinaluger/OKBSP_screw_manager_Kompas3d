@@ -3,7 +3,9 @@ import ctypes
 import json
 import msvcrt
 import shutil
+from pathlib import Path
 import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -20,6 +22,7 @@ import local_settings
 
 SIZE_FILE='Размер окна HTML.json'
 MIN_SIZE=(860,640)
+APP_ID='OKBSP.Fasteners.Window'   # своё: окно менеджера не должно попасть на кнопку другой программы
 
 
 class Desktop:
@@ -151,6 +154,7 @@ class Desktop:
             self.process=None
             return
         if self.window:
+            own_taskbar_icon(self.window)
             box=win32gui.GetWindowRect(self.window)
             if (box[0],box[1],box[2]-box[0],box[3]-box[1])!=(x,y,width,height):
                 win32gui.SetWindowPos(self.window,0,x,y,width,height,win32con.SWP_NOZORDER|win32con.SWP_NOACTIVATE)
@@ -374,6 +378,24 @@ def paint_frame(profile,color,dark):
         fresh.write_text(json.dumps(values,ensure_ascii=False),encoding='utf-8')
         fresh.replace(path)
     except (OSError,ValueError,AttributeError,TypeError):pass
+
+
+def own_taskbar_icon(window):
+    """Отдельная кнопка на панели задач со значком программы. Иначе Windows считает окно браузером и рисует значок Edge."""
+    from win32com.propsys import propsys
+    pythoncom.CoInitialize()
+    try:
+        store=propsys.SHGetPropertyStoreForWindow(window,propsys.IID_IPropertyStore)
+        frozen=getattr(sys,'frozen',False)
+        here=Path(__file__).resolve().parent
+        command=[sys.executable] if frozen else [sys.executable,str(here/'web_app.py')]
+        icon=sys.executable if frozen else here.parent/'OKBSP.ico'
+        # Команда, имя и значок нужны, чтобы программу можно было закрепить на панели задач.
+        for name,value in (('ID',APP_ID),('RelaunchCommand',subprocess.list2cmdline(command)),
+                           ('RelaunchDisplayNameResource','Менеджер крепежа ОКБСП'),('RelaunchIconResource',f'{icon},0')):
+            store.SetValue(propsys.PSGetPropertyKeyFromName('System.AppUserModel.'+name),propsys.PROPVARIANTType(value,pythoncom.VT_LPWSTR))
+        store.Commit()
+    except Exception:pass   # без значка программа работает как обычно
 
 
 def own_profile():

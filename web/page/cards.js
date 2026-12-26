@@ -85,13 +85,26 @@ class Note{
   constructor(edit='Редактировать компонент',run){
     this.box=el('div',{class:'facts',ondblclick:()=>this.open()}); this.open=()=>run?run():this.key&&componentsDialog(this.key);
     this.edit=iconButton('pencil',edit,()=>this.open(),'quiet'); this.node=el('div',{class:'note'},this.box,this.edit); this.free=!!run;
+    new ResizeObserver(()=>this.lay()).observe(this.box);
   }
-  show({note,mass,key,moment}){
-    this.key=key; const list=note&&facts(note), fact=(name,value,kind='')=>el('div',{class:kind},el('span',{},name),el('b',{},value));
+  /* Ровные столбцы: в один ряд, а если тесно — в два, и буквы чуть меньше; три ряда — крайний случай. Момент шире, последняя ячейка занимает остаток ряда. */
+  lay(){
+    const cells=[...this.box.children], wide=this.box.querySelector('.torque'); if(this.box.classList.contains('plain')||!cells.length||!this.box.clientWidth) return;
+    this.box.style.removeProperty('--fit');
+    const units=cells.length+(wide?1:0), least=6.6*parseFloat(getComputedStyle(cells[0].lastChild).fontSize); let rows=1;
+    const fit=()=>Math.min(1,this.box.clientWidth/Math.ceil(units/rows)/least);
+    while(rows<units&&fit()<(rows>1?.66:1)) rows++;
+    this.box.style.setProperty('--fit',fit());
+    const columns=Math.ceil(units/rows); let at=0;
+    cells.forEach((cell,i)=>{ let span=cell===wide?Math.min(2,columns):1; if(at+span>columns) at=0; if(i===cells.length-1) span=columns-at; cell.style.gridColumn='span '+span; at=(at+span)%columns; });
+    this.box.style.setProperty('--columns',columns);
+  }
+  show({note,mass,key,moment,labels=[],known:spare={}}){
+    this.key=key; const own=note&&facts(note), known=own&&new Map(own), list=own&&[...labels.map(x=>[x,known.get(x)??(spare[x]||'—')]),...own.filter(x=>!labels.includes(x[0]))], fact=(name,value,kind='')=>el('div',{class:kind},el('span',{},name),el('b',{},value));
     const weight=mass&&fact('Масса',mass.replace(/^Масса\s*/,''),'mass'), torque=moment&&fact(moment.label,moment.value,'torque'); if(torque) torque.dataset.tip=moment.tip;
     this.box.className='facts'+(list?'':' plain');
     this.box.replaceChildren(...(list?list.map(x=>fact(...x)):!note&&torque?[]:[el('p',{class:note?'':'muted'},note||(key||this.free?this.free?'Добавьте описание модели':'Добавьте подсказку к этому исполнению':''))]),...[torque,weight].filter(Boolean));
-    this.edit.disabled=!key&&!this.free;
+    this.edit.disabled=!key&&!this.free; this.lay();
     /* Место только прибавляется, пока открыта карточка: при листании размеров ничего не прыгает. */
     if(this.node.classList.contains('sized')){ this.width=null; return; }
     if(this.width!==this.node.clientWidth||this.high!==innerHeight){ this.width=this.node.clientWidth; this.high=innerHeight; this.need=0; this.node.style.removeProperty('--need'); }
@@ -113,7 +126,7 @@ function place(...nodes){ $('card').replaceChildren(...nodes.filter(Boolean)); g
 /* Чертёж занимает остаток, поэтому хранятся высоты подсказки и барабанов и место под ними:
    нижняя линия двигает блоки целиком, не меняя их высоты. */
 const blocksOf=()=>{ const own=q=>$('card').querySelector(':scope>'+q); return {free:own('.drawing')??own('.table'),note:own('.note'),dials:own('.console')}; };
-const lowest={note:node=>Math.min(5.6*rem(),usual(node)),dials:node=>Math.max(13*rem(),(node.querySelector('.stuff')?.offsetHeight??0)+1.4*rem()),free:node=>parseFloat(getComputedStyle(node).minHeight)||0};
+const lowest={note:node=>node.querySelector('.plain')?Math.min(5.6*rem(),usual(node)):usual(node),dials:node=>Math.max(13*rem(),(node.querySelector('.stuff')?.offsetHeight??0)+1.4*rem()),free:node=>parseFloat(getComputedStyle(node).minHeight)||0};
 /* Высота подсказки по тексту, без растягивания. */
 function usual(note){ const sized=note.classList.contains('sized'); note.classList.remove('sized'); const height=note.offsetHeight; note.classList.toggle('sized',sized); return height; }
 function setBlock(node,height){ node.classList.toggle('sized',!!height); height?node.style.setProperty('--tall',height+'px'):node.style.removeProperty('--tall'); }
